@@ -35,3 +35,29 @@ The planned Alpha, Beta, and Final releases are described in [ROADMAP.md](ROADMA
 **Backend:** C# / ASP.NET Core
 **Frontend:** React
 **Database:** PostgreSQL
+
+## Local setup
+
+Requires the .NET 10 SDK, Node.js/npm, and a running PostgreSQL server. Create an empty database named `artisto` and use a database account with permission to create and alter its schema.
+
+From PowerShell in the repository root, configure your local connection and start the application:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = 'Host=localhost;Port=5432;Database=artisto;Username=postgres;Password=YOUR_PASSWORD'
+dotnet run --project ARTISTO.csproj
+```
+
+Replace the connection values with your local settings. Keep credentials out of committed files.
+
+EF Core migrations run automatically before the application accepts requests. The first startup creates the schema; later startups apply pending migrations. Restarting with no pending migrations preserves existing listings and images. A migration failure is logged and stops startup.
+
+## Tests
+
+To include PostgreSQL integration tests, configure a connection to a maintenance database using an account with `CREATE DATABASE` permission:
+
+```powershell
+$env:ARTISTO_TEST_POSTGRES = 'Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=YOUR_PASSWORD'
+dotnet test ARTISTO.Tests/ARTISTO.Tests.csproj
+```
+
+PostgreSQL tests create and clean up their own temporary databases, including a check that startup creates the schema and a restart preserves a listing and its image. Without `ARTISTO_TEST_POSTGRES`, those tests are skipped.
