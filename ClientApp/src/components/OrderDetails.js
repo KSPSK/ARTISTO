@@ -24,6 +24,50 @@ function formatDate(value) {
   return new Date(value).toLocaleString("lt-LT");
 }
 
+// Says whose action the order is waiting for, from the current user's side.
+function getNextStep(status, isBuyer) {
+  switch (status) {
+    case "Pending":
+      return isBuyer
+        ? {
+            title: "Waiting for the seller",
+            text: "The seller hands over the artwork and confirms the handover.",
+            isYourTurn: false,
+          }
+        : {
+            title: "Waiting for you",
+            text: "Hand over the artwork to the buyer, then confirm the handover.",
+            isYourTurn: true,
+          };
+    case "HandedOver":
+      return isBuyer
+        ? {
+            title: "Waiting for you",
+            text: "Confirm that you received the artwork.",
+            isYourTurn: true,
+          }
+        : {
+            title: "Waiting for the buyer",
+            text: "The buyer confirms that they received the artwork.",
+            isYourTurn: false,
+          };
+    case "Completed":
+      return {
+        title: "No action needed",
+        text: "The order is completed.",
+        isYourTurn: false,
+      };
+    case "Cancelled":
+      return {
+        title: "No action needed",
+        text: "The order was cancelled.",
+        isYourTurn: false,
+      };
+    default:
+      return null;
+  }
+}
+
 export default function OrderDetails() {
   const { id } = useParams();
   const location = useLocation();
@@ -196,6 +240,7 @@ export default function OrderDetails() {
   const canHandover = isSeller && order.status === "Pending";
   const canConfirmReceipt = isBuyer && order.status === "HandedOver";
   const canCancel = order.status === "Pending";
+  const nextStep = getNextStep(order.status, isBuyer);
 
   return (
     <main className="order-details">
@@ -203,14 +248,30 @@ export default function OrderDetails() {
         ← Back to my orders
       </Link>
 
+      <p className="order-details-number">Order #{order.id}</p>
       <div className="order-details-header">
-        <h1>Order #{order.id}</h1>
+        <h1>
+          <Link to={`/listings/${order.artworkListingId}`}>
+            {order.artworkTitle}
+          </Link>
+        </h1>
         <span
           className={`order-details-status order-details-status-${order.status.toLowerCase()}`}
         >
+          <span className="visually-hidden">Status: </span>
           {statusLabels[order.status] || order.status}
         </span>
       </div>
+
+      {nextStep && (
+        <section
+          className={`order-details-next${nextStep.isYourTurn ? " order-details-next-yours" : ""}`}
+          aria-label="Next step"
+        >
+          <p className="order-details-next-title">{nextStep.title}</p>
+          <p className="order-details-next-text">{nextStep.text}</p>
+        </section>
+      )}
 
       {flashMessage && !actionMessage && (
         <div className="alert alert-success" role="status">
@@ -226,11 +287,6 @@ export default function OrderDetails() {
         />
 
         <div>
-          <h2>
-            <Link to={`/listings/${order.artworkListingId}`}>
-              {order.artworkTitle}
-            </Link>
-          </h2>
           <p className="order-details-price">{formatPrice(order.price)}</p>
 
           <dl className="order-details-info">
@@ -286,18 +342,6 @@ export default function OrderDetails() {
             <div className="alert alert-danger mt-3" role="alert">
               {actionError}
             </div>
-          )}
-
-          {isBuyer && order.status === "Pending" && (
-            <p className="order-details-muted mt-3">
-              Waiting for the seller to hand over the artwork.
-            </p>
-          )}
-
-          {isSeller && order.status === "HandedOver" && (
-            <p className="order-details-muted mt-3">
-              Waiting for the buyer to confirm receipt.
-            </p>
           )}
 
           {(canHandover || canConfirmReceipt || (canCancel && !showCancel)) && (
