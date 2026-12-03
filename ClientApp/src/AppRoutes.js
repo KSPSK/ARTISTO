@@ -82,7 +82,7 @@ const AppRoutes = [
   {
     path: "/notifications",
     element: <Notifications />,
-  }
+  },
 ];
 
 export default AppRoutes;

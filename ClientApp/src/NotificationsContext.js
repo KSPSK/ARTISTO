@@ -6,7 +6,7 @@ const NotificationsContext = createContext(null);
 
 export function NotificationsProvider({ children }) {
   const { user, isLoading } = useAuth();
-  const userId = isLoading ? null : user?.id ?? null;
+  const userId = isLoading ? null : (user?.id ?? null);
 
   return (
     <NotificationSession key={userId ?? "guest"} userId={userId}>
