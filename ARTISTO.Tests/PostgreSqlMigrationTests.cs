@@ -64,7 +64,7 @@ public sealed class PostgreSqlMigrationTests
             Assert.Null(await images.GetImageAsync(legacy.Id));
         });
 
-    private static async Task WithTestDatabaseAsync(Func<DbContextOptions<ArtistoDbContext>, Task> test)
+    internal static async Task WithTestDatabaseAsync(Func<DbContextOptions<ArtistoDbContext>, Task> test)
     {
         var settings = new NpgsqlConnectionStringBuilder(
             Environment.GetEnvironmentVariable(PostgreSqlMigrationFactAttribute.ConnectionVariable))
