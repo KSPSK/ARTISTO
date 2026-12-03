@@ -32,7 +32,9 @@ function SignedInNotificationsNavItem({ count }) {
         tag={RouterNavLink}
         to="/notifications"
         className="notifications-nav-link"
-        aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
+        aria-label={
+          count > 0 ? `Notifications, ${count} unread` : "Notifications"
+        }
       >
         <span>Notifications</span>
         {count > 0 && (
@@ -54,7 +56,10 @@ export default function Notifications() {
 
   if (!user) {
     return (
-      <section className="notifications-page" aria-labelledby="notifications-title">
+      <section
+        className="notifications-page"
+        aria-labelledby="notifications-title"
+      >
         <div className="notifications-header">
           <h1 id="notifications-title">Notifications</h1>
         </div>
@@ -125,7 +130,10 @@ function NotificationList() {
   }
 
   return (
-    <section className="notifications-page" aria-labelledby="notifications-title">
+    <section
+      className="notifications-page"
+      aria-labelledby="notifications-title"
+    >
       <div className="notifications-header">
         <h1 id="notifications-title">Notifications</h1>
 
@@ -162,7 +170,9 @@ function NotificationList() {
 
       {data?.items.length === 0 && (
         <p>
-          {page === 1 ? "No notifications yet." : "No notifications on this page."}
+          {page === 1
+            ? "No notifications yet."
+            : "No notifications on this page."}
         </p>
       )}
 
