@@ -63,6 +63,26 @@ builder.Services.AddScoped<IChatService, ChatService>();
 
 var app = builder.Build();
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ArtistoDbContext>();
+    // The application uses PostgreSQL; SQLite test fixtures manage their own schema.
+    if (db.Database.IsNpgsql())
+    {
+        try
+        {
+            app.Logger.LogInformation("Applying database migrations...");
+            await db.Database.MigrateAsync();
+            app.Logger.LogInformation("Database migrations completed.");
+        }
+        catch (Exception exception)
+        {
+            app.Logger.LogCritical(exception, "Database migration failed. Application startup stopped.");
+            throw;
+        }
+    }
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
