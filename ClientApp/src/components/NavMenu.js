@@ -74,13 +74,21 @@ export class NavMenu extends Component {
               </NavItem>
 
               <NavItem>
-                <NavLink tag={RouterNavLink} className="text-dark" to="/favorites">
+                <NavLink
+                  tag={RouterNavLink}
+                  className="text-dark"
+                  to="/favorites"
+                >
                   My favorites
                 </NavLink>
               </NavItem>
 
               <NavItem>
-                <NavLink tag={RouterNavLink} className="text-dark" to="/listings/new">
+                <NavLink
+                  tag={RouterNavLink}
+                  className="text-dark"
+                  to="/listings/new"
+                >
                   Sell your art
                 </NavLink>
               </NavItem>
@@ -98,7 +106,11 @@ export class NavMenu extends Component {
               </NavItem>
 
               <NavItem>
-                <NavLink tag={RouterNavLink} className="text-dark" to="/messages">
+                <NavLink
+                  tag={RouterNavLink}
+                  className="text-dark"
+                  to="/messages"
+                >
                   Messages
                 </NavLink>
               </NavItem>
@@ -106,7 +118,11 @@ export class NavMenu extends Component {
               <NotificationsNavItem />
 
               <NavItem>
-                <NavLink tag={RouterNavLink} className="text-dark" to="/account">
+                <NavLink
+                  tag={RouterNavLink}
+                  className="text-dark"
+                  to="/account"
+                >
                   Account
                 </NavLink>
               </NavItem>
