@@ -2,8 +2,10 @@ using ARTISTO.Data;
 using ARTISTO.Models;
 using ARTISTO.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,6 +63,15 @@ builder.Services.AddScoped<INotificationService, DatabaseNotificationService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IChatService, ChatService>();
 
+builder.Services.AddHealthChecks()
+    .AddCheck(
+        "application",
+        () => HealthCheckResult.Healthy("Application is running."),
+        tags: new[] { "live", "ready" })
+    .AddCheck<DatabaseHealthCheck>(
+        "postgresql",
+        tags: new[] { "ready" });
+
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -102,6 +113,16 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = HealthCheckResponseWriter.WriteJsonResponseAsync
+}).AllowAnonymous();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("live"),
+    ResponseWriter = HealthCheckResponseWriter.WriteJsonResponseAsync
+}).AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
