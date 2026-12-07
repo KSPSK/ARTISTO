@@ -10,6 +10,27 @@ jest.mock("../AuthContext", () => ({ useAuth: jest.fn() }));
 
 const createdListing = { id: 5, title: "Sunset over Vilnius" };
 
+// What the edit form loads once the listing exists.
+const savedListing = {
+  id: 5,
+  userId: 1,
+  title: "Sunset over Vilnius",
+  creatorName: "Ona",
+  description: "Oil on canvas.",
+  price: 40,
+  category: "DigitalArt",
+  localPickupAvailable: true,
+  imageUrl: null,
+};
+
+const megabyte = 1024 * 1024;
+
+function pngOfSize(bytes) {
+  return new File([new ArrayBuffer(bytes)], "sunset.png", {
+    type: "image/png",
+  });
+}
+
 function ListingPage() {
   const location = useLocation();
 
@@ -26,9 +47,27 @@ function renderForm() {
     <MemoryRouter initialEntries={["/listings/new"]}>
       <Routes>
         <Route path="/listings/new" element={<ArtworkListingForm />} />
+        <Route path="/listings/:id/edit" element={<ArtworkListingForm />} />
         <Route path="/listings/:id" element={<ListingPage />} />
       </Routes>
     </MemoryRouter>
+  );
+}
+
+// Creates the listing, answers the image upload with `upload` and returns the
+// saved listing for every other request.
+function mockImageUpload(upload) {
+  global.fetch = jest.fn((url, options) => {
+    if (url.endsWith("/image")) return upload();
+    if (options?.method === "POST") return jsonResponse(createdListing, 201);
+    return jsonResponse(savedListing);
+  });
+}
+
+function listingCreations() {
+  return global.fetch.mock.calls.filter(
+    ([url, options]) =>
+      url === "/api/artworklistings" && options?.method === "POST"
   );
 }
 
@@ -54,6 +93,8 @@ beforeEach(() => {
   setUser = jest.fn();
   useAuth.mockReturnValue({ user: { id: 1 }, isLoading: false, setUser });
   global.fetch = jest.fn(() => jsonResponse(createdListing, 201));
+  URL.createObjectURL = jest.fn(() => "blob:preview");
+  URL.revokeObjectURL = jest.fn();
 });
 
 describe("creating a listing successfully", () => {
@@ -83,8 +124,6 @@ describe("creating a listing successfully", () => {
   it("uploads the chosen image to the new listing", async () => {
     const user = userEvent.setup();
     const image = new File(["image"], "sunset.png", { type: "image/png" });
-    URL.createObjectURL = jest.fn(() => "blob:preview");
-    URL.revokeObjectURL = jest.fn();
     renderForm();
     await fillForm(user);
     await user.upload(screen.getByLabelText("Image"), image);
@@ -258,5 +297,207 @@ describe("the server fails", () => {
     );
     expect(setUser).toHaveBeenCalledWith(null);
     expect(screen.queryByText("Listing page")).not.toBeInTheDocument();
+  });
+});
+
+describe("the image upload fails after the listing is created", () => {
+  const image = new File(["image"], "sunset.png", { type: "image/png" });
+
+  async function createWithImage(user) {
+    renderForm();
+    await fillForm(user);
+    await user.upload(screen.getByLabelText("Image"), image);
+    await submit(user);
+  }
+
+  it("opens the new listing for editing and shows the server's reason", async () => {
+    const user = userEvent.setup();
+    mockImageUpload(() =>
+      jsonResponse({ message: "The image file is empty." }, 400)
+    );
+
+    await createWithImage(user);
+
+    expect(
+      await screen.findByRole("heading", { name: "Edit listing" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The image file is empty."
+    );
+    expect(screen.getByLabelText("Title")).toHaveValue("Sunset over Vilnius");
+    expect(screen.queryByText("Listing page")).not.toBeInTheDocument();
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      "/api/artworklistings/5",
+      expect.anything()
+    );
+  });
+
+  it("says the listing was saved when the server gives no reason", async () => {
+    const user = userEvent.setup();
+    mockImageUpload(() => jsonResponse(null, 500));
+
+    await createWithImage(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The listing was saved, but the image was not uploaded."
+    );
+    expect(
+      screen.getByRole("heading", { name: "Edit listing" })
+    ).toBeInTheDocument();
+  });
+
+  it("updates the same listing when the image is chosen again", async () => {
+    const user = userEvent.setup();
+    const upload = jest
+      .fn()
+      .mockImplementationOnce(() => jsonResponse(null, 500))
+      .mockImplementation(() => jsonResponse(savedListing));
+    mockImageUpload(upload);
+    await createWithImage(user);
+    await screen.findByRole("heading", { name: "Edit listing" });
+
+    await user.upload(screen.getByLabelText("Image"), image);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Listing updated.")).toBeInTheDocument();
+    expect(listingCreations()).toHaveLength(1);
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/artworklistings/5",
+      expect.objectContaining({ method: "PUT" })
+    );
+    expect(upload).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not create the listing twice when the upload cannot reach the server", async () => {
+    const user = userEvent.setup();
+    const upload = jest
+      .fn()
+      .mockImplementationOnce(() => Promise.reject(new TypeError("Failed")))
+      .mockImplementation(() => jsonResponse(savedListing));
+    mockImageUpload(upload);
+
+    await createWithImage(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Failed to connect to the server. Please try again."
+    );
+    expect(
+      screen.getByRole("heading", { name: "Create listing" })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Listing updated.")).toBeInTheDocument();
+    expect(listingCreations()).toHaveLength(1);
+  });
+});
+
+describe("choosing an image", () => {
+  it("rejects a file that is not a JPEG, PNG or WebP image", async () => {
+    // Lets the file past the picker's filter, as drag and drop does.
+    const user = userEvent.setup({ applyAccept: false });
+    const pdf = new File(["text"], "notes.pdf", { type: "application/pdf" });
+    renderForm();
+    const input = screen.getByLabelText("Image");
+
+    await user.upload(input, pdf);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose a JPEG, PNG, or WebP image."
+    );
+    expect(input.files).toHaveLength(0);
+    expect(screen.queryByAltText("Selected artwork")).not.toBeInTheDocument();
+  });
+
+  it("rejects an image larger than 5 MB", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const input = screen.getByLabelText("Image");
+
+    await user.upload(input, pngOfSize(5 * megabyte + 1));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The image must be 5 MB or smaller."
+    );
+    expect(input.files).toHaveLength(0);
+    expect(screen.queryByAltText("Selected artwork")).not.toBeInTheDocument();
+  });
+
+  it("accepts an image of exactly 5 MB and shows its preview", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const input = screen.getByLabelText("Image");
+
+    await user.upload(input, pngOfSize(5 * megabyte));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(input.files).toHaveLength(1);
+    expect(screen.getByAltText("Selected artwork")).toHaveAttribute(
+      "src",
+      "blob:preview"
+    );
+  });
+
+  it("clears the message when a valid image is chosen next", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const input = screen.getByLabelText("Image");
+    await user.upload(input, pngOfSize(5 * megabyte + 1));
+
+    await user.upload(input, pngOfSize(megabyte));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByAltText("Selected artwork")).toBeInTheDocument();
+  });
+
+  it("creates the listing without uploading a rejected file", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await fillForm(user);
+    await user.upload(
+      screen.getByLabelText("Image"),
+      pngOfSize(5 * megabyte + 1)
+    );
+
+    await submit(user);
+
+    expect(await screen.findByText("Listing created.")).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(listingCreations()).toHaveLength(1);
+  });
+});
+
+describe("the visitor is not logged in", () => {
+  it("waits while the session is checked", () => {
+    useAuth.mockReturnValue({ user: null, isLoading: true, setUser });
+
+    renderForm();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Checking your session..."
+    );
+    expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
+  });
+
+  it("asks the visitor to log in instead of showing the form", () => {
+    useAuth.mockReturnValue({ user: null, isLoading: false, setUser });
+
+    renderForm();
+
+    expect(
+      screen.getByRole("heading", { name: "Create listing" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("You must be logged in to create or edit a listing.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/login"
+    );
+    expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Create Listing" })
+    ).not.toBeInTheDocument();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });
