@@ -51,6 +51,15 @@ Replace the connection values with your local settings. Keep credentials out of 
 
 EF Core migrations run automatically before the application accepts requests. The first startup creates the schema; later startups apply pending migrations. Restarting with no pending migrations preserves existing listings and images. A migration failure is logged and stops startup.
 
+## Health checks
+
+The backend exposes two anonymous JSON health endpoints:
+
+- `GET /health` — verifies both the application and PostgreSQL (`SELECT 1` with a 5-second timeout). Returns `200 OK` (`Healthy`) when PostgreSQL is reachable and `503 Service Unavailable` (`Unhealthy`) when the database connection is lost.
+- `GET /health/live` — verifies that the application process is running (`200 OK` even if PostgreSQL is unreachable).
+
+To verify both cases locally, start the app and call `GET /health` (`200 OK`), stop your local PostgreSQL service and call `GET /health` again (`503 Service Unavailable`), then restart PostgreSQL to confirm recovery (`200 OK`).
+
 ## Tests
 
 To include PostgreSQL integration tests, configure a connection to a maintenance database using an account with `CREATE DATABASE` permission:

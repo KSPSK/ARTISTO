@@ -16,6 +16,7 @@ const context = [
   "/api/conversations",
   "/api/notifications",
   "/uploads",
+  "/health",
 ];
 
 const onError = (err, req, resp, target) => {
