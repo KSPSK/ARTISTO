@@ -71,17 +71,18 @@ public sealed class PostgreSqlHealthCheckTests
                 Assert.Equal(HttpStatusCode.ServiceUnavailable, unhealthyResponse.StatusCode);
                 Assert.Equal("application/json", unhealthyResponse.Content.Headers.ContentType?.MediaType);
                 Assert.DoesNotContain(databaseName, body, StringComparison.Ordinal);
-                if (!string.IsNullOrEmpty(appSettings.Password))
-                {
-                    Assert.DoesNotContain(appSettings.Password, body, StringComparison.Ordinal);
-                }
+                Assert.DoesNotContain("Password", body, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("Host=", body, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("3D000", body, StringComparison.OrdinalIgnoreCase);
 
                 using var document = JsonDocument.Parse(body);
                 var root = document.RootElement;
                 Assert.Equal("Unhealthy", root.GetProperty("status").GetString());
                 Assert.Equal("Healthy", root.GetProperty("checks").GetProperty("application").GetProperty("status").GetString());
-                Assert.Equal("Unhealthy", root.GetProperty("checks").GetProperty("postgresql").GetProperty("status").GetString());
-                Assert.Equal("Database is unreachable.", root.GetProperty("checks").GetProperty("postgresql").GetProperty("description").GetString());
+                var postgresCheck = root.GetProperty("checks").GetProperty("postgresql");
+                Assert.Equal("Unhealthy", postgresCheck.GetProperty("status").GetString());
+                Assert.Equal("Database is unreachable.", postgresCheck.GetProperty("description").GetString());
+                Assert.False(postgresCheck.TryGetProperty("exception", out _));
             }
 
             // Liveness endpoint still reports Healthy because the application process is running.
