@@ -1,5 +1,15 @@
 @HostAddress = https://localhost:7143
 
+### Check application and PostgreSQL health (200 Healthy, 503 Unhealthy if DB is unreachable)
+
+GET {{HostAddress}}/health
+Accept: application/json
+
+### Check application liveness only (200 Healthy while the app is running)
+
+GET {{HostAddress}}/health/live
+Accept: application/json
+
 ### Get all artwork listings
 
 GET {{HostAddress}}/api/artworklistings
