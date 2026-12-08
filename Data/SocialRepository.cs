@@ -88,6 +88,7 @@ public class SocialRepository(ArtistoDbContext db) : ISocialRepository
         DisplayName = x.DisplayName,
         Description = x.Description,
         City = x.City,
+        IsAdmin = x.IsAdmin,
         FollowerCount = db.UserFollows.Count(f => f.FollowedUserId == x.Id),
         FollowingCount = db.UserFollows.Count(f => f.FollowerId == x.Id),
         IsFollowing = viewer != null && db.UserFollows.Any(f => f.FollowerId == viewer && f.FollowedUserId == x.Id)

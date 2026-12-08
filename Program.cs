@@ -62,6 +62,8 @@ builder.Services.AddScoped<IOfferService, OfferService>();
 builder.Services.AddScoped<INotificationService, DatabaseNotificationService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<IDisputeRepository, DisputeRepository>();
+builder.Services.AddScoped<IDisputeService, DisputeService>();
 
 builder.Services.AddHealthChecks()
     .AddCheck(

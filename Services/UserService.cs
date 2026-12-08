@@ -121,7 +121,8 @@ public class UserService : IUserService
             Username = user.Username,
             DisplayName = user.DisplayName,
             Description = user.Description,
-            City = user.City
+            City = user.City,
+            IsAdmin = user.IsAdmin
         };
     }
 }

@@ -15,6 +15,7 @@ const context = [
   "/api/offers",
   "/api/conversations",
   "/api/notifications",
+  "/api/disputes",
   "/uploads",
   "/health",
 ];
