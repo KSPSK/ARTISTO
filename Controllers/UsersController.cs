@@ -156,6 +156,11 @@ public class UsersController : ControllerBase
             new(ClaimTypes.Name, user.Username)
         };
 
+        if (user.IsAdmin)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, "Admin"));
+        }
+
         var identity = new ClaimsIdentity(
             claims,
             CookieAuthenticationDefaults.AuthenticationScheme);

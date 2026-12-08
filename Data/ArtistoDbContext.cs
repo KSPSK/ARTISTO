@@ -34,6 +34,7 @@ public class ArtistoDbContext : DbContext
         }
     }
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Dispute> Disputes => Set<Dispute>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -172,6 +173,16 @@ public class ArtistoDbContext : DbContext
                 x.UserId,
                 x.ReadAtUtc
             });
+        });
+
+        modelBuilder.Entity<Dispute>(entity =>
+        {
+            entity.Property(x => x.Reason).IsRequired().HasMaxLength(1000);
+            entity.Property(x => x.Resolution).HasMaxLength(1000);
+            entity.HasIndex(x => x.OrderId).IsUnique();
+            entity.HasOne(x => x.Order).WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Reporter).WithMany().HasForeignKey(x => x.ReporterId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.ResolvedByAdmin).WithMany().HasForeignKey(x => x.ResolvedByAdminId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

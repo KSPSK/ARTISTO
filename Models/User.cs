@@ -25,6 +25,8 @@ public class User
     [MaxLength(100)]
     public string City { get; set; } = string.Empty;
 
+    public bool IsAdmin { get; set; }
+
     [JsonIgnore]
     public ICollection<ArtworkListing> ArtworkListings { get; set; } = new List<ArtworkListing>();
 
