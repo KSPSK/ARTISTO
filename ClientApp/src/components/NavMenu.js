@@ -11,6 +11,7 @@ import { Link, NavLink as RouterNavLink, useMatch } from "react-router-dom";
 import "./NavMenu.css";
 import logo from "../images/artisto_logo.png";
 import { NotificationsNavItem } from "./Notifications";
+import { useAuth } from "../AuthContext";
 
 function ExploreNavLink() {
   const catalog = useMatch("/artworklistings");
@@ -27,6 +28,23 @@ function ExploreNavLink() {
     >
       Explore art
     </NavLink>
+  );
+}
+
+// Shown only to admins.
+function AdminNavItem() {
+  const { user } = useAuth();
+
+  if (!user?.isAdmin) {
+    return null;
+  }
+
+  return (
+    <NavItem>
+      <NavLink tag={RouterNavLink} className="text-dark" to="/admin/disputes">
+        Admin
+      </NavLink>
+    </NavItem>
   );
 }
 
@@ -116,7 +134,7 @@ export class NavMenu extends Component {
               </NavItem>
 
               <NotificationsNavItem />
-
+              <AdminNavItem />
               <NavItem>
                 <NavLink
                   tag={RouterNavLink}
