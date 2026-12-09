@@ -1,0 +1,53 @@
+.order-dispute {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #dddddd;
+}
+
+.order-dispute-report {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #dddddd;
+}
+
+.order-dispute-meta {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #777777;
+}
+
+.order-dispute-reason {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+}
+
+.order-dispute-waiting {
+  margin: 0;
+  font-weight: 600;
+}
+
+.order-dispute-decision {
+  padding: 12px;
+  border-left: 4px solid #000000;
+  background-color: #f5f5f5;
+}
+
+.order-dispute-decision-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.order-dispute-decision-text {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
+.order-dispute-hint {
+  color: #555555;
+}
+
+.order-dispute-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

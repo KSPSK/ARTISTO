@@ -5,6 +5,7 @@ import { ListingImage } from "./ListingImage";
 import "./OrderDetails.css";
 import StartChatButton from "./StartChatButton";
 import ReviewForm from "./ReviewForm";
+import OrderDispute from "./OrderDispute";
 
 const statusLabels = {
   Pending: "Pending",
@@ -432,6 +433,7 @@ export default function OrderDetails() {
           )}
         </div>
       </div>
+      <OrderDispute key={order.id} order={order} currentUserId={user.id} />
       {isBuyer && order.status === "Completed" && (
         <ReviewForm key={order.id} order={order} />
       )}
