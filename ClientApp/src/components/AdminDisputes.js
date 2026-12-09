@@ -20,6 +20,7 @@ export default function AdminDisputes() {
   const [disputes, setDisputes] = useState([]);
   const [status, setStatus] = useState("loading");
   const [retryCount, setRetryCount] = useState(0);
+  const [notice, setNotice] = useState("");
 
   const isAdmin = Boolean(user?.isAdmin);
 
@@ -61,10 +62,23 @@ export default function AdminDisputes() {
     return () => controller.abort();
   }, [isAdmin, filter, retryCount]);
 
-  function replaceDispute(updated) {
+  function handleResolved(updated) {
+    setNotice(`The dispute for order #${updated.orderId} was resolved.`);
+    // A resolved dispute no longer belongs under the Open filter.
     setDisputes((current) =>
-      current.map((dispute) => (dispute.id === updated.id ? updated : dispute))
+      filter === "Open"
+        ? current.filter((dispute) => dispute.id !== updated.id)
+        : current.map((dispute) =>
+            dispute.id === updated.id ? updated : dispute
+          )
     );
+  }
+
+  function handleConflict(dispute) {
+    setNotice(
+      `Another admin already resolved the dispute for order #${dispute.orderId}. The list was refreshed.`
+    );
+    setRetryCount((count) => count + 1);
   }
 
   if (authLoading) {
@@ -111,13 +125,21 @@ export default function AdminDisputes() {
             type="button"
             className={`btn ${filter === option.value ? "btn-dark" : "btn-outline-dark"}`}
             aria-pressed={filter === option.value}
-            onClick={() => setFilter(option.value)}
+            onClick={() => {
+              setFilter(option.value);
+              setNotice("");
+            }}
           >
             {option.label}
           </button>
         ))}
       </div>
 
+      {notice && (
+        <div className="alert alert-info" role="status">
+          {notice}
+        </div>
+      )}
       {status === "loading" && <p role="status">Loading disputes...</p>}
 
       {status === "error" && (
@@ -148,8 +170,8 @@ export default function AdminDisputes() {
               <DisputeCard
                 dispute={dispute}
                 adminId={user.id}
-                onResolved={replaceDispute}
-                onConflict={() => setRetryCount((count) => count + 1)}
+                onResolved={handleResolved}
+                onConflict={handleConflict}
               />
             </li>
           ))}
@@ -185,7 +207,7 @@ function DisputeCard({ dispute, adminId, onResolved, onConflict }) {
 
       if (response.status === 409) {
         // Another admin resolved it first, so reload the list.
-        onConflict();
+        onConflict(dispute);
         return;
       }
 
