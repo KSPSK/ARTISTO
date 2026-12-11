@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace ARTISTO.Models;
 
@@ -37,6 +38,14 @@ public sealed record ReviewResponse
     public DateTime CreatedAtUtc { get; init; }
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum CreatorRank
+{
+    New,
+    Rising,
+    Trusted
+}
+
 public sealed record SellerReviewsResponse
 {
     public int SellerId { get; init; }
@@ -46,6 +55,7 @@ public sealed record SellerReviewsResponse
     public int ReviewCount { get; init; }
 
     public int CompletedSalesCount { get; init; }
+    public CreatorRank Rank { get; init; } = CreatorRank.New;
 
     public IReadOnlyList<ReviewResponse> Reviews { get; init; } = [];
 }

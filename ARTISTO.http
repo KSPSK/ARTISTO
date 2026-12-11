@@ -303,9 +303,11 @@ GET {{HostAddress}}/api/reviews/1
 Accept: application/json
 
 ### Get a seller's public reviews and reputation stats
-# Returns averageRating, reviewCount, completedSalesCount, and the reviews list.
+# Returns averageRating, reviewCount, completedSalesCount, rank, and the reviews list.
 # Completed sales include all completed orders for this seller, including orders without reviews.
 # A seller without reviews has averageRating set to null.
+# New applies to fewer than 3 completed sales; Rising requires at least 3 completed sales.
+# Trusted requires 10 completed sales, 5 reviews and an unrounded average rating of at least 4.5.
 GET {{HostAddress}}/api/users/1/reviews
 Accept: application/json
 
