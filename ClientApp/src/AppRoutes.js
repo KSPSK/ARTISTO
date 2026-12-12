@@ -13,6 +13,7 @@ import OrderDetails from "./components/OrderDetails";
 import Favorites from "./components/Favorites";
 import { Conversations, Conversation } from "./components/Chat";
 import Notifications from "./components/Notifications";
+import AdminDisputes from "./components/AdminDisputes";
 
 const AppRoutes = [
   {
@@ -82,6 +83,10 @@ const AppRoutes = [
   {
     path: "/notifications",
     element: <Notifications />,
+  },
+  {
+    path: "/admin/disputes",
+    element: <AdminDisputes />,
   },
 ];
 

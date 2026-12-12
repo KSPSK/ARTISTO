@@ -1,0 +1,81 @@
+.admin-disputes {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.admin-disputes-muted {
+  color: #777777;
+}
+
+.admin-disputes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.admin-disputes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-dispute {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #dddddd;
+}
+
+.admin-dispute-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.admin-dispute-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.admin-dispute-status {
+  padding: 2px 10px;
+  border: 1px solid #000000;
+  font-size: 13px;
+}
+
+.admin-dispute-status-open {
+  background-color: #fff8e1;
+}
+
+.admin-dispute-status-resolved {
+  background-color: #e8f5e9;
+}
+
+.admin-dispute-meta {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #777777;
+}
+
+.admin-dispute-reason {
+  white-space: pre-wrap;
+}
+
+.admin-dispute-decision {
+  padding: 12px;
+  border-left: 4px solid #000000;
+  background-color: #f5f5f5;
+}
+
+.admin-dispute-decision-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.admin-dispute-decision-text {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}

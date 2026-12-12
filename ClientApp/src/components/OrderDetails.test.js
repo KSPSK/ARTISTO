@@ -120,14 +120,17 @@ function signIn(user) {
   useAuth.mockReturnValue({ user, isLoading: false });
 }
 
-// Answers the order request with `order` and the seller reviews request
-// (made by the review form) with an empty list.
+// Answers the order request with `order`, the dispute request with 404 (no
+// problem reported) and the seller reviews request (made by the review form)
+// with an empty list.
 function mockOrderApi(order) {
-  global.fetch = jest.fn((url) =>
-    url === `/api/orders/${order.id}`
-      ? jsonResponse(order)
-      : jsonResponse({ reviews: [] })
-  );
+  global.fetch = jest.fn((url) => {
+    if (url === `/api/orders/${order.id}`) return jsonResponse(order);
+    if (url === `/api/orders/${order.id}/dispute`) {
+      return jsonResponse({ message: "No dispute." }, 404);
+    }
+    return jsonResponse({ reviews: [] });
+  });
 }
 
 function renderOrder() {
@@ -231,11 +234,14 @@ describe("next step after an action", () => {
   it("moves the order to the buyer after the seller confirms handover", async () => {
     const user = userEvent.setup();
     signIn(seller);
-    global.fetch = jest.fn((url, options) =>
-      options?.method === "POST"
+    global.fetch = jest.fn((url, options) => {
+      if (url.endsWith("/dispute")) {
+        return jsonResponse({ message: "No dispute." }, 404);
+      }
+      return options?.method === "POST"
         ? jsonResponse(orderAt.HandedOver)
-        : jsonResponse(pendingOrder)
-    );
+        : jsonResponse(pendingOrder);
+    });
     renderOrder();
 
     await user.click(
