@@ -91,13 +91,15 @@ public class ReviewService : IReviewService
 
         var reviews = await _reviewRepository.GetForSellerAsync(sellerId);
         var completedSalesCount = await _orderRepository.CountCompletedSalesAsync(sellerId);
+        var averageRating = reviews.Count == 0 ? (double?)null : reviews.Average(r => r.Rating);
 
         return ServiceResult<SellerReviewsResponse>.Success(new SellerReviewsResponse
         {
             SellerId = sellerId,
-            AverageRating = reviews.Count == 0 ? null : Math.Round(reviews.Average(r => r.Rating), 1),
+            AverageRating = averageRating.HasValue ? Math.Round(averageRating.Value, 1) : null,
             ReviewCount = reviews.Count,
             CompletedSalesCount = completedSalesCount,
+            Rank = CreatorRankCalculator.Calculate(completedSalesCount, reviews.Count, averageRating),
             Reviews = reviews.Select(ToResponse).ToList()
         });
     }
