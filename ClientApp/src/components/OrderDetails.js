@@ -433,7 +433,11 @@ export default function OrderDetails() {
           )}
         </div>
       </div>
-      <OrderDispute key={order.id} order={order} currentUserId={user.id} />
+      <OrderDispute
+        key={`dispute-${order.id}`}
+        order={order}
+        currentUserId={user.id}
+      />
       {isBuyer && order.status === "Completed" && (
         <ReviewForm key={order.id} order={order} />
       )}
