@@ -207,3 +207,36 @@
   background: #222222;
   border-color: #222222;
 }
+
+@media (max-width: 575px) {
+  .creator-profile h1 {
+    font-size: 36px;
+  }
+
+  .creator-profile h2 {
+    font-size: 26px;
+  }
+
+  .creator-profile .creator-username {
+    margin-bottom: 16px;
+  }
+
+  .creator-profile .creator-social {
+    row-gap: 4px;
+    margin-bottom: 16px;
+  }
+
+  .creator-profile .creator-count {
+    padding: 8px 0;
+  }
+
+  /* Label above the value, so long descriptions get the full width. */
+  .creator-profile .listing-details-info > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .creator-profile .artwork-open {
+    padding: 9px 16px;
+  }
+}

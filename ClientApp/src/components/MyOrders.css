@@ -50,15 +50,21 @@
   border-bottom: 1px solid #dddddd;
 }
 
+.my-orders-item > div:first-child {
+  min-width: 0;
+}
+
 .my-orders-title {
   font-family: Georgia, serif;
   font-size: 20px;
   color: #000000;
+  overflow-wrap: anywhere;
 }
 
 .my-orders-meta {
   margin: 4px 0 0;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .my-orders-right {
@@ -94,4 +100,32 @@
 .my-orders-status-cancelled {
   background-color: #eeeeee;
   color: #777777;
+}
+
+@media (max-width: 575px) {
+  .my-orders {
+    margin: 24px auto;
+  }
+
+  .my-orders h1 {
+    font-size: 36px;
+    margin-bottom: 16px;
+  }
+
+  .my-orders-tabs button {
+    flex: 1;
+  }
+
+  /* Price and status move under the title instead of squeezing it. */
+  .my-orders-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .my-orders-right {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }

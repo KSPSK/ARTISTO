@@ -87,12 +87,29 @@
 }
 
 @media (max-width: 575px) {
+  .artwork-listings h1 {
+    font-size: 36px;
+    margin-bottom: 16px;
+  }
+
   .artwork-listings .artwork-search-row {
     flex-wrap: wrap;
   }
 
   .artwork-listings .artwork-search input {
     flex-basis: 100%;
+  }
+
+  .artwork-listings .artwork-search button {
+    flex: 1;
+  }
+
+  .artwork-listings .artwork-filters {
+    gap: 16px;
+  }
+
+  .artwork-listings .artwork-filters > div {
+    flex-basis: 120px;
   }
 }
 
@@ -159,4 +176,10 @@
 .artwork-listings .artwork-open:hover {
   background: #222222;
   border-color: #222222;
+}
+
+@media (max-width: 575px) {
+  .artwork-listings .artwork-open {
+    padding: 9px 16px;
+  }
 }
