@@ -10,6 +10,11 @@ Accept: application/json
 GET {{HostAddress}}/health/live
 Accept: application/json
 
+### Scrape application metrics (requires Monitoring__Enabled=true; otherwise 404)
+
+GET {{HostAddress}}/metrics
+Accept: text/plain
+
 ### Get all artwork listings
 
 GET {{HostAddress}}/api/artworklistings

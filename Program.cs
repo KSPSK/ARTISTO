@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using OpenTelemetry.Metrics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -74,6 +75,15 @@ builder.Services.AddHealthChecks()
         "postgresql",
         tags: new[] { "ready" });
 
+var monitoringEnabled = builder.Configuration.GetValue<bool>("Monitoring:Enabled");
+if (monitoringEnabled)
+{
+    builder.Services.AddOpenTelemetry()
+        .WithMetrics(metrics => metrics
+            .AddMeter("Microsoft.AspNetCore.Hosting")
+            .AddPrometheusExporter(options => options.ScrapeResponseCacheDurationMilliseconds = 0));
+}
+
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -118,13 +128,23 @@ app.UseAuthorization();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     ResponseWriter = HealthCheckResponseWriter.WriteJsonResponseAsync
-}).AllowAnonymous();
+}).AllowAnonymous().DisableHttpMetrics();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("live"),
     ResponseWriter = HealthCheckResponseWriter.WriteJsonResponseAsync
-}).AllowAnonymous();
+}).AllowAnonymous().DisableHttpMetrics();
+
+if (monitoringEnabled)
+{
+    app.MapPrometheusScrapingEndpoint().DisableHttpMetrics();
+}
+else
+{
+    // Do not let the SPA fallback serve an apparent metrics response.
+    app.MapGet("/metrics", () => Results.NotFound()).DisableHttpMetrics();
+}
 
 app.MapControllerRoute(
     name: "default",
