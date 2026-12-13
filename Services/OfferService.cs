@@ -8,7 +8,8 @@ public class OfferService(
     IOfferRepository offers,
     IOrderService orders,
     INotificationService notifications,
-    ArtistoDbContext db) : IOfferService
+    ArtistoDbContext db,
+    ArtistoMetrics metrics) : IOfferService
 {
     public async Task<ServiceResult<List<OfferResponse>>> GetMyOffersAsync(int userId, string? role)
     {
@@ -193,6 +194,7 @@ public class OfferService(
         }
 
         await transaction.CommitAsync();
+        metrics.RecordOrderPlaced();
 
         return ServiceResult<OfferResponse>.Success(ToResponse(offer));
     }

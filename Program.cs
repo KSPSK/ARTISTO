@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using OpenTelemetry.Metrics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +54,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddSingleton<ArtistoMetrics>();
 builder.Services.AddScoped<ISocialRepository, SocialRepository>();
 builder.Services.AddScoped<ISocialService, SocialService>();
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
@@ -73,6 +75,16 @@ builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>(
         "postgresql",
         tags: new[] { "ready" });
+
+var monitoringEnabled = builder.Configuration.GetValue<bool>("Monitoring:Enabled");
+if (monitoringEnabled)
+{
+    builder.Services.AddOpenTelemetry()
+        .WithMetrics(metrics => metrics
+            .AddMeter("Microsoft.AspNetCore.Hosting")
+            .AddMeter(ArtistoMetrics.MeterName)
+            .AddPrometheusExporter(options => options.ScrapeResponseCacheDurationMilliseconds = 0));
+}
 
 var app = builder.Build();
 
@@ -118,13 +130,25 @@ app.UseAuthorization();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     ResponseWriter = HealthCheckResponseWriter.WriteJsonResponseAsync
-}).AllowAnonymous();
+}).AllowAnonymous().DisableHttpMetrics();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("live"),
     ResponseWriter = HealthCheckResponseWriter.WriteJsonResponseAsync
-}).AllowAnonymous();
+}).AllowAnonymous().DisableHttpMetrics();
+
+if (monitoringEnabled)
+{
+    app.MapPrometheusScrapingEndpoint().DisableHttpMetrics();
+    // Initialize the counters after the meter provider is configured, so zero is exported immediately.
+    _ = app.Services.GetRequiredService<ArtistoMetrics>();
+}
+else
+{
+    // Do not let the SPA fallback serve an apparent metrics response.
+    app.MapGet("/metrics", () => Results.NotFound()).DisableHttpMetrics();
+}
 
 app.MapControllerRoute(
     name: "default",

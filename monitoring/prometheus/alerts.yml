@@ -1,0 +1,11 @@
+groups:
+  - name: artisto
+    rules:
+      - alert: ArtistoUnavailable
+        expr: (max(probe_success{job="artisto-liveness"} and (up{job="artisto-liveness"} == 1)) or vector(0)) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ARTISTO is unavailable"
+          description: "The application liveness probe has failed or could not be collected for at least one minute."
