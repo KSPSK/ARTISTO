@@ -54,6 +54,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddSingleton<ArtistoMetrics>();
 builder.Services.AddScoped<ISocialRepository, SocialRepository>();
 builder.Services.AddScoped<ISocialService, SocialService>();
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
@@ -81,6 +82,7 @@ if (monitoringEnabled)
     builder.Services.AddOpenTelemetry()
         .WithMetrics(metrics => metrics
             .AddMeter("Microsoft.AspNetCore.Hosting")
+            .AddMeter(ArtistoMetrics.MeterName)
             .AddPrometheusExporter(options => options.ScrapeResponseCacheDurationMilliseconds = 0));
 }
 
@@ -139,6 +141,8 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 if (monitoringEnabled)
 {
     app.MapPrometheusScrapingEndpoint().DisableHttpMetrics();
+    // Initialize the counters after the meter provider is configured, so zero is exported immediately.
+    _ = app.Services.GetRequiredService<ArtistoMetrics>();
 }
 else
 {

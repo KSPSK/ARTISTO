@@ -108,8 +108,9 @@ public sealed class PostgreSqlMigrationTests
         await offerDb.Database.ExecuteSqlRawAsync("SET lock_timeout = '1s'");
         var offers = new OfferRepository(offerDb);
         var notifications = new DatabaseNotificationService(offerDb);
-        var orders = new OrderService(new OrderRepository(offerDb), offers, notifications, offerDb);
-        var service = new OfferService(offers, orders, notifications, offerDb);
+        using var metrics = new ArtistoMetrics();
+        var orders = new OrderService(new OrderRepository(offerDb), offers, notifications, offerDb, metrics);
+        var service = new OfferService(offers, orders, notifications, offerDb, metrics);
         var request = new CreateOfferRequest { ArtworkListingId = listingId, Amount = 6m };
 
         var error = await Assert.ThrowsAsync<PostgresException>(
