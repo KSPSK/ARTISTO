@@ -267,6 +267,85 @@ public class ReviewApiTests
         Assert.Equal(4.5, summary.GetProperty("averageRating").GetDouble());
         Assert.Equal(2, summary.GetProperty("completedSalesCount").GetInt32());
         Assert.Equal(2, summary.GetProperty("reviews").GetArrayLength());
+        Assert.Equal("New", summary.GetProperty("rank").GetString());
+    }
+
+    [Fact]
+    public async Task Creator_with_three_completed_sales_is_rising_regardless_of_reviews()
+    {
+        using var app = new SocialApp();
+        await app.Seed();
+        using var seller = app.Client();
+        using var buyer = app.Client();
+        using var anonymous = app.Client();
+        var sellerId = await app.Register(seller);
+        await app.Register(buyer);
+        var reviewsUrl = $"/api/users/{sellerId}/reviews";
+
+        await CompletedOrder(seller, buyer);
+        await CompletedOrder(seller, buyer);
+        var summary = await anonymous.GetFromJsonAsync<JsonElement>(reviewsUrl);
+        Assert.Equal("New", summary.GetProperty("rank").GetString());
+
+        var thirdOrder = await CompletedOrder(seller, buyer);
+        summary = await anonymous.GetFromJsonAsync<JsonElement>(reviewsUrl);
+        Assert.Equal(3, summary.GetProperty("completedSalesCount").GetInt32());
+        Assert.Equal(0, summary.GetProperty("reviewCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, summary.GetProperty("averageRating").ValueKind);
+        Assert.Equal("Rising", summary.GetProperty("rank").GetString());
+
+        Assert.Equal(HttpStatusCode.Created, (await LeaveReview(buyer, thirdOrder, 1)).StatusCode);
+        summary = await anonymous.GetFromJsonAsync<JsonElement>(reviewsUrl);
+        Assert.Equal(1.0, summary.GetProperty("averageRating").GetDouble());
+        Assert.Equal("Rising", summary.GetProperty("rank").GetString());
+    }
+
+    [Fact]
+    public async Task Creator_rank_updates_with_completed_sales_and_uses_unrounded_rating()
+    {
+        using var app = new SocialApp();
+        await app.Seed();
+        using var seller = app.Client();
+        using var buyer = app.Client();
+        using var anonymous = app.Client();
+        var sellerId = await app.Register(seller);
+        await app.Register(buyer);
+        var reviewsUrl = $"/api/users/{sellerId}/reviews";
+
+        Assert.Equal(HttpStatusCode.Created, (await LeaveReview(buyer, await CompletedOrder(seller, buyer), 5)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await LeaveReview(buyer, await CompletedOrder(seller, buyer), 4)).StatusCode);
+
+        var summary = await anonymous.GetFromJsonAsync<JsonElement>(reviewsUrl);
+        Assert.Equal("New", summary.GetProperty("rank").GetString());
+
+        // An unreviewed completed sale is enough to meet the Rising sales threshold.
+        var thirdOrder = await CompletedOrder(seller, buyer);
+        summary = await anonymous.GetFromJsonAsync<JsonElement>(reviewsUrl);
+        Assert.Equal(3, summary.GetProperty("completedSalesCount").GetInt32());
+        Assert.Equal(2, summary.GetProperty("reviewCount").GetInt32());
+        Assert.Equal("Rising", summary.GetProperty("rank").GetString());
+
+        Assert.Equal(HttpStatusCode.Created, (await LeaveReview(buyer, thirdOrder, 5)).StatusCode);
+        for (var sale = 4; sale <= 10; sale++)
+        {
+            var orderId = await CompletedOrder(seller, buyer);
+            var rating = sale % 2 == 0 ? 4 : 5;
+            Assert.Equal(HttpStatusCode.Created, (await LeaveReview(buyer, orderId, rating)).StatusCode);
+        }
+
+        summary = await anonymous.GetFromJsonAsync<JsonElement>(reviewsUrl);
+        Assert.Equal(10, summary.GetProperty("completedSalesCount").GetInt32());
+        Assert.Equal(10, summary.GetProperty("reviewCount").GetInt32());
+        Assert.Equal(4.5, summary.GetProperty("averageRating").GetDouble());
+        Assert.Equal("Trusted", summary.GetProperty("rank").GetString());
+
+        // The raw average falls to 49/11, but the displayed average still rounds to 4.5.
+        Assert.Equal(HttpStatusCode.Created, (await LeaveReview(buyer, await CompletedOrder(seller, buyer), 4)).StatusCode);
+        summary = await anonymous.GetFromJsonAsync<JsonElement>(reviewsUrl);
+        Assert.Equal(11, summary.GetProperty("completedSalesCount").GetInt32());
+        Assert.Equal(11, summary.GetProperty("reviewCount").GetInt32());
+        Assert.Equal(4.5, summary.GetProperty("averageRating").GetDouble());
+        Assert.Equal("Rising", summary.GetProperty("rank").GetString());
     }
 
     [Fact]
@@ -296,6 +375,7 @@ public class ReviewApiTests
         Assert.Equal(1, summary.GetProperty("completedSalesCount").GetInt32());
         Assert.Equal(0, summary.GetProperty("reviewCount").GetInt32());
         Assert.Equal(JsonValueKind.Null, summary.GetProperty("averageRating").ValueKind);
+        Assert.Equal("New", summary.GetProperty("rank").GetString());
     }
 
     [Fact]
@@ -311,6 +391,7 @@ public class ReviewApiTests
         Assert.Equal(0, summary.GetProperty("reviewCount").GetInt32());
         Assert.Equal(0, summary.GetProperty("completedSalesCount").GetInt32());
         Assert.Equal(JsonValueKind.Null, summary.GetProperty("averageRating").ValueKind);
+        Assert.Equal("New", summary.GetProperty("rank").GetString());
     }
 
     [Fact]
