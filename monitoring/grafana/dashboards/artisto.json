@@ -1,0 +1,98 @@
+{
+  "uid": "artisto-monitoring",
+  "title": "ARTISTO Monitoring",
+  "tags": ["artisto", "monitoring"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Application availability",
+      "description": "External HTTP probe of /health/live. A failed or missing probe is shown as unavailable.",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [{ "refId": "A", "expr": "max(probe_success{job=\"artisto-liveness\"} and (up{job=\"artisto-liveness\"} == 1)) or vector(0)", "instant": true, "range": false }],
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "0": { "text": "Unavailable", "color": "red" }, "1": { "text": "Online", "color": "green" } } }], "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } }, "overrides": [] },
+      "options": { "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "PostgreSQL readiness",
+      "description": "External HTTP probe of /health while the application is online. No data if the application is unavailable.",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [{ "refId": "A", "expr": "(max(probe_success{job=\"artisto-readiness\"} and (up{job=\"artisto-readiness\"} == 1)) or vector(0)) and on() (max(probe_success{job=\"artisto-liveness\"} and (up{job=\"artisto-liveness\"} == 1)) == 1)", "instant": true, "range": false }],
+      "fieldConfig": { "defaults": { "noValue": "Unknown", "mappings": [{ "type": "value", "options": { "0": { "text": "Unhealthy", "color": "red" }, "1": { "text": "Healthy", "color": "green" } } }], "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } }, "overrides": [] },
+      "options": { "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Active availability alerts",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [{ "refId": "A", "expr": "count(ALERTS{alertname=\"ArtistoUnavailable\",alertstate=\"firing\"}) or vector(0)", "instant": true, "range": false }],
+      "fieldConfig": { "defaults": { "decimals": 0, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }, "overrides": [] },
+      "options": { "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "HTTP requests per minute",
+      "description": "Request rate calculated from the ASP.NET Core request duration histogram's observation count. Monitoring endpoints are excluded.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [{ "refId": "A", "expr": "60 * sum(rate(http_server_request_duration_seconds_count{job=\"artisto\"}[1m]))", "legendFormat": "Requests/min" }],
+      "fieldConfig": { "defaults": { "unit": "reqpm", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "HTTP response time",
+      "description": "Average and 95th-percentile response duration over the last five minutes.",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "1000 * sum(rate(http_server_request_duration_seconds_sum{job=\"artisto\"}[5m])) / (sum(rate(http_server_request_duration_seconds_count{job=\"artisto\"}[5m])) > 0)", "legendFormat": "Average" },
+        { "refId": "B", "expr": "1000 * histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"artisto\"}[5m])))", "legendFormat": "p95" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "HTTP 5xx error rate",
+      "description": "Percentage of requests returning a 5xx status over the last five minutes. No data when no requests were made.",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [{ "refId": "A", "expr": "100 * (sum(rate(http_server_request_duration_seconds_count{job=\"artisto\",http_response_status_code=~\"5..\"}[5m])) or vector(0)) / (sum(rate(http_server_request_duration_seconds_count{job=\"artisto\"}[5m])) > 0)", "legendFormat": "5xx errors" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Orders placed",
+      "description": "Successful direct purchases and accepted offers since the application process started. Failed or rolled-back orders are excluded.",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(artisto_orders_placed_total{job=\"artisto\"}) and on() (up{job=\"artisto\"} == 1)", "instant": true, "range": false }],
+      "fieldConfig": { "defaults": { "decimals": 0, "min": 0 }, "overrides": [] },
+      "options": { "colorMode": "none", "graphMode": "none" }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Orders completed",
+      "description": "Orders successfully completed by confirming receipt since the application process started.",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "artisto-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(artisto_orders_completed_total{job=\"artisto\"}) and on() (up{job=\"artisto\"} == 1)", "instant": true, "range": false }],
+      "fieldConfig": { "defaults": { "decimals": 0, "min": 0 }, "overrides": [] },
+      "options": { "colorMode": "none", "graphMode": "none" }
+    }
+  ]
+}

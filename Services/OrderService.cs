@@ -10,17 +10,20 @@ public class OrderService : IOrderService
     private readonly IOfferRepository _offerRepository;
     private readonly INotificationService _notificationService;
     private readonly ArtistoDbContext _db;
+    private readonly ArtistoMetrics _metrics;
 
     public OrderService(
         IOrderRepository orderRepository,
         IOfferRepository offerRepository,
         INotificationService notificationService,
-        ArtistoDbContext db)
+        ArtistoDbContext db,
+        ArtistoMetrics metrics)
     {
         _orderRepository = orderRepository;
         _offerRepository = offerRepository;
         _notificationService = notificationService;
         _db = db;
+        _metrics = metrics;
     }
 
     public async Task<ServiceResult<List<OrderResponse>>> GetMyOrdersAsync(int userId, string? role)
@@ -114,6 +117,7 @@ public class OrderService : IOrderService
 
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
+        _metrics.RecordOrderPlaced();
 
         return result;
     }
@@ -272,6 +276,7 @@ public class OrderService : IOrderService
             return ServiceResult<OrderResponse>.Conflict(OrderChangedMessage);
         }
 
+        _metrics.RecordOrderCompleted();
         return ServiceResult<OrderResponse>.Success(ToResponse(order));
     }
 
