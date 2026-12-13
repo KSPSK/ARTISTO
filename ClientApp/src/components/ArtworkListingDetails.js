@@ -234,6 +234,7 @@ export default function ArtworkListingDetails() {
 
   const canBuy =
     user != null &&
+    listing.userId != null &&
     !isOwner &&
     listing.status === "Available" &&
     listing.localPickupAvailable;
