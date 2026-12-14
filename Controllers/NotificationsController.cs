@@ -1,16 +1,15 @@
-using ARTISTO.Data;
 using ARTISTO.Extensions;
 using ARTISTO.Models;
+using ARTISTO.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ARTISTO.Controllers;
 
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public sealed class NotificationsController(ArtistoDbContext db) : ControllerBase
+public sealed class NotificationsController(INotificationInbox inbox) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<NotificationPageResponse>> GetNotifications(
@@ -23,43 +22,13 @@ public sealed class NotificationsController(ArtistoDbContext db) : ControllerBas
             return Unauthorized();
         }
 
-        if (page < 1 || pageSize is < 1 or > 100)
+        var result = await inbox.GetPageAsync(userId, page, pageSize, cancellationToken);
+        if (!result.IsSuccess)
         {
-            return BadRequest(new ApiErrorResponse(
-                "Page must be at least 1 and page size must be between 1 and 100."));
+            return BadRequest(new ApiErrorResponse(result.ErrorMessage!));
         }
 
-        var offset = (page - 1L) * pageSize;
-
-        if (offset > int.MaxValue)
-        {
-            return BadRequest(new ApiErrorResponse("The requested page is too large."));
-        }
-
-        var query = db.Notifications
-            .AsNoTracking()
-            .Where(notification => notification.UserId == userId);
-
-        var totalCount = await query.CountAsync(cancellationToken);
-
-        var notifications = await query
-            .OrderByDescending(notification => notification.CreatedAtUtc)
-            .ThenByDescending(notification => notification.Id)
-            .Skip((int)offset)
-            .Take(pageSize)
-            .ToListAsync(cancellationToken);
-
-        var items = notifications
-            .Select(notification => new NotificationResponse(
-                notification.Id,
-                notification.Type.ToString(),
-                notification.Message,
-                notification.Link,
-                notification.CreatedAtUtc,
-                notification.ReadAtUtc))
-            .ToList();
-
-        return Ok(new NotificationPageResponse(items, page, pageSize, totalCount));
+        return Ok(result.Value);
     }
 
     [HttpGet("unread-count")]
@@ -71,11 +40,7 @@ public sealed class NotificationsController(ArtistoDbContext db) : ControllerBas
             return Unauthorized();
         }
 
-        var unreadCount = await db.Notifications.CountAsync(
-            notification => notification.UserId == userId
-                && notification.ReadAtUtc == null,
-            cancellationToken);
-
+        var unreadCount = await inbox.GetUnreadCountAsync(userId, cancellationToken);
         return Ok(new NotificationUnreadCountResponse(unreadCount));
     }
 
@@ -89,20 +54,7 @@ public sealed class NotificationsController(ArtistoDbContext db) : ControllerBas
             return Unauthorized();
         }
 
-        var query = db.Notifications.Where(
-            notification => notification.Id == id && notification.UserId == userId);
-
-        var readAtUtc = DateTime.UtcNow;
-
-        var updated = await query
-            .Where(notification => notification.ReadAtUtc == null)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(
-                    notification => notification.ReadAtUtc,
-                    (DateTime?)readAtUtc),
-                cancellationToken);
-
-        if (updated > 0 || await query.AnyAsync(cancellationToken))
+        if (await inbox.MarkAsReadAsync(userId, id, cancellationToken))
         {
             return NoContent();
         }
@@ -119,17 +71,7 @@ public sealed class NotificationsController(ArtistoDbContext db) : ControllerBas
             return Unauthorized();
         }
 
-        var readAtUtc = DateTime.UtcNow;
-
-        await db.Notifications
-            .Where(notification => notification.UserId == userId
-                && notification.ReadAtUtc == null)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(
-                    notification => notification.ReadAtUtc,
-                    (DateTime?)readAtUtc),
-                cancellationToken);
-
+        await inbox.MarkAllAsReadAsync(userId, cancellationToken);
         return NoContent();
     }
 }

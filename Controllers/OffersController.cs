@@ -9,7 +9,10 @@ namespace ARTISTO.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class OffersController(IOfferService offers) : ControllerBase
+public class OffersController(
+    IOfferQueries queries,
+    IOfferCreationService creation,
+    IOfferNegotiationService negotiation) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<OfferResponse>(StatusCodes.Status201Created)]
@@ -25,7 +28,7 @@ public class OffersController(IOfferService offers) : ControllerBase
             return Unauthorized(new ApiErrorResponse("A valid user account is required to make an offer."));
         }
 
-        var result = await offers.CreateOfferAsync(request, buyerId, cancellationToken);
+        var result = await creation.CreateOfferAsync(request, buyerId, cancellationToken);
         return result.Status switch
         {
             ServiceStatus.Success => StatusCode(StatusCodes.Status201Created, result.Value),
@@ -49,7 +52,7 @@ public class OffersController(IOfferService offers) : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        var result = await offers.GetMyOffersAsync(userId, role);
+        var result = await queries.GetMyOffersAsync(userId, role);
         return result.Status switch
         {
             ServiceStatus.Success => Ok(result.Value),
@@ -70,7 +73,7 @@ public class OffersController(IOfferService offers) : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        return ToActionResult(await offers.GetByIdAsync(id, userId));
+        return ToActionResult(await queries.GetByIdAsync(id, userId));
     }
 
     [HttpPost("{id:int}/accept")]
@@ -87,7 +90,7 @@ public class OffersController(IOfferService offers) : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        return ToActionResult(await offers.AcceptOfferAsync(id, userId));
+        return ToActionResult(await negotiation.AcceptOfferAsync(id, userId));
     }
 
     [HttpPost("{id:int}/decline")]
@@ -103,7 +106,7 @@ public class OffersController(IOfferService offers) : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        return ToActionResult(await offers.DeclineOfferAsync(id, userId));
+        return ToActionResult(await negotiation.DeclineOfferAsync(id, userId));
     }
 
     [HttpPost("{id:int}/counter")]
@@ -120,7 +123,7 @@ public class OffersController(IOfferService offers) : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        return ToActionResult(await offers.CounterOfferAsync(id, request, userId));
+        return ToActionResult(await negotiation.CounterOfferAsync(id, request, userId));
     }
 
     private ActionResult<OfferResponse> ToActionResult(ServiceResult<OfferResponse> result)

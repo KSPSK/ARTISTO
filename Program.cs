@@ -53,17 +53,24 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
-builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IOrderQueries, OrderQueries>();
+builder.Services.AddScoped<IOrderPlacementService, OrderPlacementService>();
+builder.Services.AddScoped<IOrderLifecycleService, OrderLifecycleService>();
 builder.Services.AddSingleton<ArtistoMetrics>();
 builder.Services.AddScoped<ISocialRepository, SocialRepository>();
 builder.Services.AddScoped<ISocialService, SocialService>();
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IOfferRepository, OfferRepository>();
-builder.Services.AddScoped<IOfferService, OfferService>();
+builder.Services.AddScoped<IOfferQueries, OfferQueries>();
+builder.Services.AddScoped<IOfferCreationService, OfferCreationService>();
+builder.Services.AddScoped<IOfferNegotiationService, OfferNegotiationService>();
+builder.Services.AddScoped<INotificationInbox, NotificationInbox>();
 builder.Services.AddScoped<INotificationService, DatabaseNotificationService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
-builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<IConversationQueries, ConversationQueries>();
+builder.Services.AddScoped<IConversationStarter, ConversationStarter>();
+builder.Services.AddScoped<IMessageSender, MessageSender>();
 builder.Services.AddScoped<IDisputeRepository, DisputeRepository>();
 builder.Services.AddScoped<IDisputeService, DisputeService>();
 
