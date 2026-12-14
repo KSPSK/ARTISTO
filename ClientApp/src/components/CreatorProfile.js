@@ -377,9 +377,9 @@ export default function CreatorProfile() {
         </Link>
       )}
 
-      <StartChatButton key={user.id} participantId={user.id} />
+      <StartChatButton key={`chat-${user.id}`} participantId={user.id} />
 
-      <CreatorReviews key={user.id} sellerId={user.id} />
+      <CreatorReviews key={`reviews-${user.id}`} sellerId={user.id} />
 
       <h2>Listings</h2>
       {listings.length === 0 ? (

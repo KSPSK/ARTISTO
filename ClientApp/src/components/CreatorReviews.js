@@ -26,7 +26,16 @@ export default function CreatorReviews({ sellerId }) {
 
       {data && (
         <>
-          <div className="d-flex flex-wrap gap-4 mb-3">
+          <div className="creator-stats">
+            <div>
+              <strong
+                className={`creator-rank creator-rank-${data.rank.toLowerCase()}`}
+              >
+                {data.rank}
+              </strong>
+              <div>Creator rank</div>
+            </div>
+
             <div>
               <strong>
                 {data.averageRating == null
