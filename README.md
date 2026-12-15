@@ -2,6 +2,28 @@
 
 ### PSE VU Project
 
+## Live Application
+
+🌐 [Visit ARTISTO](https://artisto-gxta.onrender.com)
+
+The application is hosted on Render using Docker and a Neon PostgreSQL database.
+
+The free hosting instance may take a moment to wake up after inactivity.
+
+## Continuous Deployment
+
+ARTISTO uses GitHub Actions for continuous integration and Render for continuous deployment.
+
+Every push to the main branch triggers automated checks:
+- Backend tests
+- Frontend tests
+- Combined code coverage reporting
+- Prettier formatting checks
+
+Render automatically builds and deploys the latest version after all CI checks pass.
+
+For more information, see [Deployment Guide](DEPLOYMENT.md).
+
 ## Project Description and Goals
 
 **ARTISTO** is an online marketplace designed to connect artists and buyers in one accessible platform.
