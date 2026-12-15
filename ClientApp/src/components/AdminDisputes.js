@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import AdminNavigation from "./AdminNavigation";
 import "./AdminDisputes.css";
 
 const filters = [
@@ -94,7 +95,7 @@ export default function AdminDisputes() {
       <main className="admin-disputes">
         <h1>Disputes</h1>
         <p className="admin-disputes-muted">Log in to see this page.</p>
-        <Link className="btn btn-primary" to="/login">
+        <Link className="btn btn-dark" to="/login">
           Log in
         </Link>
       </main>
@@ -113,6 +114,7 @@ export default function AdminDisputes() {
   return (
     <main className="admin-disputes">
       <h1>Disputes</h1>
+      <AdminNavigation />
 
       <div
         className="admin-disputes-filters"
@@ -147,7 +149,7 @@ export default function AdminDisputes() {
           <p>Unable to load disputes.</p>
           <button
             type="button"
-            className="btn btn-outline-primary"
+            className="btn btn-outline-dark"
             onClick={() => setRetryCount((count) => count + 1)}
           >
             Try again
@@ -294,7 +296,7 @@ function DisputeCard({ dispute, adminId, onResolved, onConflict }) {
           />
           <button
             type="submit"
-            className="btn btn-primary"
+            className="btn btn-dark"
             disabled={isSending || !resolution.trim()}
           >
             Resolve dispute

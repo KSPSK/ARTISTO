@@ -63,6 +63,36 @@ public sealed class SocialApp : WebApplicationFactory<Program>
         await db.Database.EnsureCreatedAsync();
     }
 
+    public async Task<int> RegisterAdmin(HttpClient client)
+    {
+        var username = $"admin-{Guid.NewGuid():N}";
+        const string password = "admin-password";
+
+        var register = await client.PostAsJsonAsync("/api/users/register", new
+        {
+            username,
+            password,
+            displayName = "Moderator",
+            city = "Vilnius"
+        });
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+        var adminId = (await register.Content.ReadFromJsonAsync<UserResponse>())!.Id;
+
+        using (var scope = Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ArtistoDbContext>();
+            var user = await db.Users.SingleAsync(u => u.Id == adminId);
+            user.IsAdmin = true;
+            await db.SaveChangesAsync();
+        }
+
+        var login = await client.PostAsJsonAsync("/api/users/login", new { username, password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.True((await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("isAdmin").GetBoolean());
+
+        return adminId;
+    }
+
     public async Task<int> Register(HttpClient client)
     {
         var response = await client.PostAsJsonAsync("/api/users/register", new

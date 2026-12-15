@@ -74,7 +74,7 @@ public class UserService : IUserService
         }
 
         var verification = _passwordHasher.VerifyHashedPassword(user, user.Password, request.Password);
-        if (verification == PasswordVerificationResult.Failed)
+        if (user.IsBlocked || verification == PasswordVerificationResult.Failed)
         {
             return ServiceResult<User>.Unauthorized("Invalid username or password.");
         }

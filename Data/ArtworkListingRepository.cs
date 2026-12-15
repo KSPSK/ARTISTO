@@ -18,7 +18,7 @@ public class ArtworkListingRepository : IArtworkListingRepository
         ArtworkCategory? category = null,
         decimal? maxPrice = null)
     {
-        var query = _context.ArtworkListings
+        var query = _context.VisibleListings
             .AsNoTracking()
             .AsQueryable();
 
@@ -39,12 +39,13 @@ public class ArtworkListingRepository : IArtworkListingRepository
 
     public async Task<ArtworkListing?> GetByIdAsync(int id)
     {
-        return await _context.ArtworkListings.FindAsync(id);
+        return await _context.VisibleListings.SingleOrDefaultAsync(x => x.Id == id);
     }
 
     public Task<ArtworkImage?> GetImageAsync(int id)
     {
-        return _context.ArtworkImages.AsNoTracking().SingleOrDefaultAsync(image => image.ArtworkListingId == id);
+        return _context.ArtworkImages.AsNoTracking().SingleOrDefaultAsync(image =>
+            image.ArtworkListingId == id && _context.VisibleListings.Any(listing => listing.Id == id));
     }
 
     public async Task SetImageAsync(ArtworkImage image)

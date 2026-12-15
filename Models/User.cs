@@ -28,6 +28,12 @@ public class User
     public bool IsAdmin { get; set; }
 
     [JsonIgnore]
+    public bool IsBlocked { get; set; }
+
+    [JsonIgnore]
+    public int SessionVersion { get; set; }
+
+    [JsonIgnore]
     public ICollection<ArtworkListing> ArtworkListings { get; set; } = new List<ArtworkListing>();
 
     [JsonIgnore]

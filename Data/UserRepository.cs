@@ -46,7 +46,7 @@ public class UserRepository : IUserRepository
 
     public async Task<List<ArtworkListing>> GetListingsByUserIdAsync(int userId)
     {
-        return await _context.ArtworkListings
+        return await _context.VisibleListings
             .AsNoTracking()
             .Where(a => a.UserId == userId)
             .ToListAsync();
