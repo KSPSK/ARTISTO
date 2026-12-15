@@ -65,8 +65,10 @@ public class ModerationApiTests
         (await member.PostAsJsonAsync("/api/users/login", login)).EnsureSuccessStatusCode();
     }
 
-    [Fact]
-    public async Task Removal_hides_listing_but_preserves_the_order()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Removal_hides_listing_but_preserves_the_order(bool asAdmin)
     {
         using var app = new SocialApp();
         await app.Seed();
@@ -80,10 +82,12 @@ public class ModerationApiTests
         var order = await buyer.PostAsJsonAsync("/api/orders", new { artworkListingId = id });
         order.EnsureSuccessStatusCode();
         var orderId = (await order.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
-        var url = $"/api/admin/listings/{id}";
+        var url = asAdmin ? $"/api/admin/listings/{id}" : $"/api/artworklistings/{id}";
+        var actor = asAdmin ? admin : seller;
+        Assert.Equal(HttpStatusCode.Forbidden, (await buyer.DeleteAsync($"/api/artworklistings/{id}")).StatusCode);
         Assert.Single((await admin.GetFromJsonAsync<ModerationListing[]>("/api/admin/listings"))!);
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(url)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await actor.DeleteAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await actor.DeleteAsync(url)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await buyer.GetAsync($"/api/artworklistings/{id}")).StatusCode);
         Assert.Empty((await seller.GetFromJsonAsync<JsonElement[]>($"/api/users/{sellerId}/artworklistings"))!);
         Assert.Empty((await buyer.GetFromJsonAsync<JsonElement[]>("/api/artworklistings"))!);

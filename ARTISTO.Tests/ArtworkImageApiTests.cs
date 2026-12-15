@@ -126,7 +126,7 @@ public sealed class ArtworkImageApiTests
             await changeDb.SaveChangesAsync();
         });
 
-        var service = new ArtworkListingService(new ArtworkListingRepository(db), imageService, db);
+        var service = new ArtworkListingService(new ArtworkListingRepository(db, new OfferRepository(db)), imageService, db);
         using var content = new MemoryStream(CreateImage(jpeg: false));
         var image = new FormFile(content, 0, content.Length, "image", "artwork.png");
         var result = await service.UploadImageAsync(listingId, image, ownerId);

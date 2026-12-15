@@ -55,7 +55,7 @@ public sealed class PostgreSqlMigrationTests
             Assert.Equal("https://example.com/image.png", external.ImageUrl);
             Assert.False(legacy.IsRemoved);
 
-            var images = new ArtworkListingRepository(db);
+            var images = new ArtworkListingRepository(db, new OfferRepository(db));
             var image = new ArtworkImage { ArtworkListingId = legacy.Id, Content = [1, 2, 3], ContentType = "image/png" };
             await images.SetImageAsync(image);
             await db.SaveChangesAsync();

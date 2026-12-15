@@ -120,16 +120,9 @@ public class ArtworkListingService : IArtworkListingService
             return ServiceResult.Forbidden();
         }
 
-        var hasOrders = await _repository.HasOrdersAsync(id);
-        if (hasOrders)
-        {
-            return ServiceResult.BadRequest("Cannot delete an artwork listing that has existing orders.");
-        }
-
-        _repository.Remove(existing);
-        await _repository.SaveChangesAsync();
-
-        return ServiceResult.Success();
+        return await _repository.RemoveAsync(id, userId)
+            ? ServiceResult.Success()
+            : ServiceResult.NotFound($"Artwork listing {id} was not found.");
     }
 
     public async Task<ServiceResult<ArtworkListing>> UploadImageAsync(
