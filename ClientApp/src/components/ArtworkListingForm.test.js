@@ -111,7 +111,9 @@ describe("deleting a listing", () => {
     );
     renderForm("/listings/5/edit");
 
-    const button = await screen.findByRole("button", { name: "Delete Listing" });
+    const button = await screen.findByRole("button", {
+      name: "Delete Listing",
+    });
     await user.click(button);
 
     expect(global.fetch).toHaveBeenCalledWith("/api/artworklistings/5", {
@@ -131,7 +133,9 @@ describe("deleting a listing", () => {
     );
     renderForm("/listings/5/edit");
 
-    const button = await screen.findByRole("button", { name: "Delete Listing" });
+    const button = await screen.findByRole("button", {
+      name: "Delete Listing",
+    });
     await user.click(button);
 
     expect(await screen.findByText(message)).toBeInTheDocument();
