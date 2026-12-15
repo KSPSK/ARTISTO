@@ -4,106 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ARTISTO.Services;
 
-public class OfferService(
+public sealed class OfferNegotiationService(
     IOfferRepository offers,
-    IOrderService orders,
+    IOrderPlacementService orders,
     INotificationService notifications,
     ArtistoDbContext db,
-    ArtistoMetrics metrics) : IOfferService
+    ArtistoMetrics metrics) : IOfferNegotiationService
 {
-    public async Task<ServiceResult<List<OfferResponse>>> GetMyOffersAsync(int userId, string? role)
-    {
-        var trimmedRole = role?.Trim();
-
-        if (!string.IsNullOrEmpty(trimmedRole)
-            && !string.Equals(trimmedRole, "buyer", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(trimmedRole, "seller", StringComparison.OrdinalIgnoreCase))
-        {
-            return ServiceResult<List<OfferResponse>>.BadRequest("Role must be either 'buyer' or 'seller'.");
-        }
-
-        var list = await offers.GetOffersForUserAsync(userId, trimmedRole);
-        return ServiceResult<List<OfferResponse>>.Success(list.Select(ToResponse).ToList());
-    }
-
-    public async Task<ServiceResult<OfferResponse>> GetByIdAsync(int id, int userId)
-    {
-        var offer = await offers.GetByIdAsync(id);
-        if (offer is null)
-        {
-            return ServiceResult<OfferResponse>.NotFound($"Offer {id} was not found.");
-        }
-
-        if (offer.BuyerId != userId && offer.ArtworkListing?.UserId != userId)
-        {
-            return ServiceResult<OfferResponse>.Forbidden();
-        }
-
-        return ServiceResult<OfferResponse>.Success(ToResponse(offer));
-    }
-
-    public async Task<ServiceResult<OfferResponse>> CreateOfferAsync(
-        CreateOfferRequest request, int buyerId, CancellationToken cancellationToken)
-    {
-        if (decimal.Round(request.Amount, 2) != request.Amount)
-        {
-            return ServiceResult<OfferResponse>.BadRequest("The offer amount can have at most two decimal places.");
-        }
-
-        var eligibilityError = await GetEligibilityErrorAsync(request.ArtworkListingId, buyerId, cancellationToken);
-        if (eligibilityError is not null)
-        {
-            return eligibilityError;
-        }
-
-        var offer = new Offer
-        {
-            ArtworkListingId = request.ArtworkListingId,
-            BuyerId = buyerId,
-            Amount = request.Amount,
-            Message = string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim()
-        };
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.LockListingAsync(request.ArtworkListingId, cancellationToken);
-
-        var id = await offers.TryInsertAsync(offer, cancellationToken);
-        if (id is null)
-        {
-            return await GetEligibilityErrorAsync(request.ArtworkListingId, buyerId, cancellationToken)
-                ?? ServiceResult<OfferResponse>.Conflict("You already have a pending offer for this artwork.");
-        }
-
-        // A purchase may have reserved the artwork while this offer was being saved.
-        // If so, decline it right away, so an offer never stays open on an artwork that is not available.
-        if (await offers.DeclineIfListingUnavailableAsync(id.Value))
-        {
-            return ServiceResult<OfferResponse>.Conflict("This artwork is no longer available.");
-        }
-
-        var created = await offers.GetByIdAsync(id.Value);
-        if (created is null)
-        {
-            return ServiceResult<OfferResponse>.NotFound($"Offer {id.Value} was not found.");
-        }
-
-        var response = ToResponse(created);
-
-        if (response.SellerId is int sellerId)
-        {
-            await notifications.NotifyAsync(
-                sellerId,
-                NotificationType.OfferReceived,
-                $"{response.BuyerDisplayName} offered {response.Amount} EUR for \"{response.ArtworkTitle}\".",
-                "/offers");
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-
-        return ServiceResult<OfferResponse>.Success(response);
-    }
-
     public async Task<ServiceResult<OfferResponse>> AcceptOfferAsync(int id, int userId)
     {
         var offer = await offers.GetByIdForUpdateAsync(id);
@@ -196,7 +103,7 @@ public class OfferService(
         await transaction.CommitAsync();
         metrics.RecordOrderPlaced();
 
-        return ServiceResult<OfferResponse>.Success(ToResponse(offer));
+        return ServiceResult<OfferResponse>.Success(OfferResponseMapper.ToResponse(offer));
     }
 
     public async Task<ServiceResult<OfferResponse>> DeclineOfferAsync(int id, int userId)
@@ -247,7 +154,7 @@ public class OfferService(
             return ServiceResult<OfferResponse>.Conflict(OfferChangedMessage);
         }
 
-        return ServiceResult<OfferResponse>.Success(ToResponse(offer));
+        return ServiceResult<OfferResponse>.Success(OfferResponseMapper.ToResponse(offer));
     }
 
     public async Task<ServiceResult<OfferResponse>> CounterOfferAsync(int id, CounterOfferRequest request, int userId)
@@ -305,44 +212,7 @@ public class OfferService(
             return ServiceResult<OfferResponse>.Conflict(OfferChangedMessage);
         }
 
-        return ServiceResult<OfferResponse>.Success(ToResponse(offer));
-    }
-
-    private async Task<ServiceResult<OfferResponse>?> GetEligibilityErrorAsync(
-        int listingId, int buyerId, CancellationToken cancellationToken)
-    {
-        if (!await offers.BuyerExistsAsync(buyerId, cancellationToken))
-        {
-            return ServiceResult<OfferResponse>.Unauthorized("A valid user account is required to make an offer.");
-        }
-
-        var listing = await offers.GetListingAsync(listingId, cancellationToken);
-        if (listing is null)
-        {
-            return ServiceResult<OfferResponse>.NotFound("Artwork listing not found.");
-        }
-
-        if (listing.UserId is null)
-        {
-            return ServiceResult<OfferResponse>.BadRequest("This artwork does not have a seller.");
-        }
-
-        if (listing.UserId == buyerId)
-        {
-            return ServiceResult<OfferResponse>.Forbidden("You cannot make an offer on your own artwork.");
-        }
-
-        if (!listing.LocalPickupAvailable)
-        {
-            return ServiceResult<OfferResponse>.BadRequest("This artwork listing does not offer local pickup.");
-        }
-
-        if (!listing.IsAvailable)
-        {
-            return ServiceResult<OfferResponse>.Conflict("This artwork is no longer available.");
-        }
-
-        return null;
+        return ServiceResult<OfferResponse>.Success(OfferResponseMapper.ToResponse(offer));
     }
 
     private const string OfferChangedMessage =
@@ -360,29 +230,5 @@ public class OfferService(
         {
             return false;
         }
-    }
-
-    private static OfferResponse ToResponse(Offer offer)
-    {
-        return new OfferResponse
-        {
-            Id = offer.Id,
-            ArtworkListingId = offer.ArtworkListingId,
-            ArtworkTitle = offer.ArtworkListing?.Title ?? string.Empty,
-            ArtworkImageUrl = offer.ArtworkListing?.ImageUrl,
-            ListingPrice = offer.ArtworkListing?.Price ?? 0,
-            BuyerId = offer.BuyerId,
-            BuyerDisplayName = offer.Buyer?.DisplayName ?? string.Empty,
-            SellerId = offer.ArtworkListing?.UserId,
-            SellerDisplayName = offer.ArtworkListing?.User?.DisplayName ?? string.Empty,
-            Amount = offer.Amount,
-            Message = offer.Message,
-            Status = offer.Status,
-            CounterAmount = offer.CounterAmount,
-            CounterMessage = offer.CounterMessage,
-            OrderId = offer.OrderId,
-            CreatedAtUtc = offer.CreatedAtUtc,
-            RespondedAtUtc = offer.RespondedAtUtc
-        };
     }
 }
