@@ -42,13 +42,14 @@ function ListingPage() {
   );
 }
 
-function renderForm() {
+function renderForm(path = "/listings/new") {
   return render(
-    <MemoryRouter initialEntries={["/listings/new"]}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/listings/new" element={<ArtworkListingForm />} />
         <Route path="/listings/:id/edit" element={<ArtworkListingForm />} />
         <Route path="/listings/:id" element={<ListingPage />} />
+        <Route path="/artworklistings" element={<ListingPage />} />
       </Routes>
     </MemoryRouter>
   );
@@ -95,6 +96,50 @@ beforeEach(() => {
   global.fetch = jest.fn(() => jsonResponse(createdListing, 201));
   URL.createObjectURL = jest.fn(() => "blob:preview");
   URL.revokeObjectURL = jest.fn();
+});
+
+describe("deleting a listing", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("returns to the gallery after the owner deletes a listing", async () => {
+    const user = userEvent.setup();
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+    global.fetch = jest.fn((url, options) =>
+      options?.method === "DELETE"
+        ? jsonResponse(undefined, 204)
+        : jsonResponse(savedListing)
+    );
+    renderForm("/listings/5/edit");
+
+    const button = await screen.findByRole("button", {
+      name: "Delete Listing",
+    });
+    await user.click(button);
+
+    expect(global.fetch).toHaveBeenCalledWith("/api/artworklistings/5", {
+      method: "DELETE",
+    });
+    expect(await screen.findByText("Listing deleted.")).toBeInTheDocument();
+  });
+
+  it("shows the server's reason when deletion is rejected", async () => {
+    const user = userEvent.setup();
+    const message = "Invalid listing request.";
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+    global.fetch = jest.fn((url, options) =>
+      options?.method === "DELETE"
+        ? jsonResponse({ message }, 400)
+        : jsonResponse(savedListing)
+    );
+    renderForm("/listings/5/edit");
+
+    const button = await screen.findByRole("button", {
+      name: "Delete Listing",
+    });
+    await user.click(button);
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
 });
 
 describe("creating a listing successfully", () => {

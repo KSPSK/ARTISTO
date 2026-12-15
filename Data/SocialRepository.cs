@@ -6,7 +6,7 @@ namespace ARTISTO.Data;
 public class SocialRepository(ArtistoDbContext db) : ISocialRepository
 {
     public Task<bool> UserExistsAsync(int id) => db.Users.AnyAsync(x => x.Id == id);
-    public Task<bool> ArtworkExistsAsync(int id) => db.ArtworkListings.AnyAsync(x => x.Id == id);
+    public Task<bool> ArtworkExistsAsync(int id) => db.VisibleListings.AnyAsync(x => x.Id == id);
 
     public async Task SetAsync(SocialAction action, int actorId, int targetId, bool added)
     {
@@ -47,12 +47,12 @@ public class SocialRepository(ArtistoDbContext db) : ISocialRepository
         }
     }
 
-    public Task<LikeResponse?> LikesAsync(int id, int? viewer) => db.ArtworkListings.Where(x => x.Id == id)
+    public Task<LikeResponse?> LikesAsync(int id, int? viewer) => db.VisibleListings.Where(x => x.Id == id)
         .Select(x => new LikeResponse(x.Id, db.ArtworkLikes.Count(l => l.ArtworkListingId == x.Id),
             viewer != null && db.ArtworkLikes.Any(l => l.ArtworkListingId == x.Id && l.UserId == viewer)))
         .SingleOrDefaultAsync();
 
-    public Task<FavoriteResponse?> FavoriteAsync(int id, int actor) => db.ArtworkListings.Where(x => x.Id == id)
+    public Task<FavoriteResponse?> FavoriteAsync(int id, int actor) => db.VisibleListings.Where(x => x.Id == id)
         .Select(x => new FavoriteResponse(x.Id, db.ArtworkFavorites.Any(f => f.ArtworkListingId == x.Id && f.UserId == actor)))
         .SingleOrDefaultAsync();
 
@@ -96,7 +96,7 @@ public class SocialRepository(ArtistoDbContext db) : ISocialRepository
 
     public async Task<PageResponse<ArtworkResponse>> FavoritesAsync(int actor, int page, int size)
     {
-        var query = db.ArtworkListings.Where(x => db.ArtworkFavorites.Any(f => f.UserId == actor && f.ArtworkListingId == x.Id));
+        var query = db.VisibleListings.Where(x => db.ArtworkFavorites.Any(f => f.UserId == actor && f.ArtworkListingId == x.Id));
         var count = await query.CountAsync();
         var items = await ProjectArtworks(query.OrderBy(x => x.Id).Skip((page - 1) * size).Take(size), actor).ToListAsync();
         return new(items, page, size, count);
@@ -115,7 +115,7 @@ public class SocialRepository(ArtistoDbContext db) : ISocialRepository
     public async Task<List<ArtworkResponse>> ArtworksAsync(IEnumerable<ArtworkListing> artworks, int? viewer)
     {
         var ids = artworks.Select(x => x.Id).ToArray();
-        var responses = await ProjectArtworks(db.ArtworkListings.Where(x => ids.Contains(x.Id)), viewer).ToDictionaryAsync(x => x.Id);
+        var responses = await ProjectArtworks(db.VisibleListings.Where(x => ids.Contains(x.Id)), viewer).ToDictionaryAsync(x => x.Id);
         return ids.Where(responses.ContainsKey).Select(id => responses[id]).ToList();
     }
 

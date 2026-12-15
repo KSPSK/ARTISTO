@@ -84,7 +84,7 @@ public class ArtworkListingServiceUnitTests
     }
 
     [Fact]
-    public async Task DeleteListing_WhenListingHasOrders_ReturnsBadRequest()
+    public async Task DeleteListing_WhenNotOwner_ReturnsForbidden()
     {
         var repository = new FakeArtworkListingRepository
         {
@@ -94,14 +94,13 @@ public class ArtworkListingServiceUnitTests
                 UserId = 10,
                 Title = "Ordered Artwork",
                 ImageUrl = "/api/artworklistings/7/image"
-            },
-            ListingHasOrders = true
+            }
         };
         var service = new ArtworkListingService(repository, new FakeArtworkImageService(), null!);
 
-        var result = await service.DeleteAsync(id: 7, userId: 10);
+        var result = await service.DeleteAsync(id: 7, userId: 11);
 
-        Assert.Equal(ServiceStatus.BadRequest, result.Status);
+        Assert.Equal(ServiceStatus.Forbidden, result.Status);
         Assert.False(repository.RemovedListing);
         Assert.False(repository.SavedChanges);
     }
@@ -130,7 +129,6 @@ public class ArtworkListingServiceUnitTests
     private sealed class FakeArtworkListingRepository : IArtworkListingRepository
     {
         public ArtworkListing? ExistingListing { get; init; }
-        public bool ListingHasOrders { get; init; }
         public bool UserExists { get; init; } = true;
         public bool RemovedListing { get; private set; }
         public bool SavedChanges { get; private set; }
@@ -153,18 +151,16 @@ public class ArtworkListingServiceUnitTests
         public Task RemoveImageAsync(int id) =>
             Task.CompletedTask;
 
-        public Task<bool> HasOrdersAsync(int id) =>
-            Task.FromResult(ListingHasOrders);
-
         public Task<bool> UserExistsAsync(int userId) =>
             Task.FromResult(UserExists);
 
         public Task AddAsync(ArtworkListing listing) =>
             Task.CompletedTask;
 
-        public void Remove(ArtworkListing listing)
+        public Task<bool> RemoveAsync(int id, int? ownerId, CancellationToken token = default)
         {
             RemovedListing = true;
+            return Task.FromResult(true);
         }
 
         public Task SaveChangesAsync()

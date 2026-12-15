@@ -68,6 +68,21 @@ public class UserServiceUnitTests
         Assert.False(repository.SavedChanges);
     }
 
+    [Theory]
+    [InlineData(true, ServiceStatus.Unauthorized)]
+    [InlineData(false, ServiceStatus.Success)]
+    public async Task Valid_password_only_allows_active_accounts(bool blocked, ServiceStatus expected)
+    {
+        var repository = new FakeUserRepository
+        {
+            ExistingUser = new User { Username = "alice", Password = "HASHED:secret", IsBlocked = blocked }
+        };
+        var service = new UserService(repository, new FakePasswordHasher());
+        var result = await service.AuthenticateAsync(new UserLoginRequest { Username = "alice", Password = "secret" });
+
+        Assert.Equal(expected, result.Status);
+    }
+
     private sealed class FakeUserRepository : IUserRepository
     {
         public User? ExistingUser { get; init; }

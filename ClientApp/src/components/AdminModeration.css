@@ -1,0 +1,90 @@
+.admin-disputes {
+  margin-block: 48px;
+}
+
+.admin-disputes h1 {
+  font:
+    400 50px Georgia,
+    serif;
+  margin-bottom: 24px;
+}
+
+.admin-navigation,
+.moderation-search,
+.moderation-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-navigation,
+.moderation-search {
+  margin-bottom: 24px;
+}
+
+.admin-navigation a {
+  color: #000;
+  border: 1px solid #000;
+  text-decoration: none;
+  padding: 8px 20px;
+  text-transform: uppercase;
+}
+
+.admin-navigation a.active,
+.admin-navigation a:hover {
+  background: #000;
+  color: #fff;
+}
+
+.moderation-search input {
+  flex: 1 1 200px;
+}
+
+.moderation-row {
+  padding: 16px 0;
+  border-bottom: 1px solid #ddd;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.moderation-info {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  color: #666;
+}
+
+.moderation-info a {
+  color: #000;
+  font-size: 20px;
+}
+
+.moderation-confirm {
+  width: 100%;
+  padding: 12px;
+  border-left: 4px solid #000;
+  background: #f5f5f5;
+}
+
+@media (max-width: 575px) {
+  .admin-disputes {
+    margin-block: 24px;
+  }
+  .admin-disputes h1 {
+    font-size: 36px;
+  }
+  .admin-navigation a {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    padding: 8px 4px;
+  }
+  .moderation-info,
+  .moderation-search input {
+    flex-basis: 100%;
+  }
+  .moderation-row {
+    justify-content: space-between;
+  }
+}
