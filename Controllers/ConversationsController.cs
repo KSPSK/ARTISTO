@@ -9,15 +9,11 @@ namespace ARTISTO.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class ConversationsController : ControllerBase
+public class ConversationsController(
+    IConversationQueries queries,
+    IConversationStarter starter,
+    IMessageSender sender) : ControllerBase
 {
-    private readonly IChatService _chatService;
-
-    public ConversationsController(IChatService chatService)
-    {
-        _chatService = chatService;
-    }
-
     [HttpGet]
     [ProducesResponseType<List<ConversationSummaryResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
@@ -28,7 +24,7 @@ public class ConversationsController : ControllerBase
             return Unauthorized(new ApiErrorResponse("A valid user account is required to access conversations."));
         }
 
-        var result = await _chatService.GetUserConversationsAsync(userId);
+        var result = await queries.GetUserConversationsAsync(userId);
 
         return result.Status switch
         {
@@ -50,7 +46,7 @@ public class ConversationsController : ControllerBase
             return Unauthorized(new ApiErrorResponse("A valid user account is required to start a conversation."));
         }
 
-        var result = await _chatService.StartOrGetConversationAsync(request, userId);
+        var result = await starter.StartOrGetConversationAsync(request, userId);
 
         return result.Status switch
         {
@@ -74,7 +70,7 @@ public class ConversationsController : ControllerBase
             return Unauthorized(new ApiErrorResponse("A valid user account is required to access conversations."));
         }
 
-        var result = await _chatService.GetConversationByIdAsync(id, userId);
+        var result = await queries.GetConversationByIdAsync(id, userId);
 
         return result.Status switch
         {
@@ -98,7 +94,7 @@ public class ConversationsController : ControllerBase
             return Unauthorized(new ApiErrorResponse("A valid user account is required to access messages."));
         }
 
-        var result = await _chatService.GetMessagesAsync(id, userId);
+        var result = await queries.GetMessagesAsync(id, userId);
 
         return result.Status switch
         {
@@ -123,7 +119,7 @@ public class ConversationsController : ControllerBase
             return Unauthorized(new ApiErrorResponse("A valid user account is required to send a message."));
         }
 
-        var result = await _chatService.SendMessageAsync(id, request, userId);
+        var result = await sender.SendMessageAsync(id, request, userId);
 
         return result.Status switch
         {

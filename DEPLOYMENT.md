@@ -8,8 +8,9 @@ because React is built separately. Normal `dotnet publish` still builds React.
 
 - Service type: Web Service
 - Language: Docker
-- Branch: `main` after merging the deployment changes, or `KSP/render-deploy`
-  when testing the branch before merging
+- Branch: `main`
+- Auto-Deploy: After CI Checks Pass
+- Live URL: https://artisto-gxta.onrender.com
 - Region: Frankfurt (matching the Neon project)
 - Root Directory: leave empty
 - Dockerfile Path: `./Dockerfile`
@@ -64,3 +65,23 @@ References:
 - https://render.com/docs/docker
 - https://render.com/docs/web-services#port-binding
 - https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer
+
+## Continuous Deployment (CD)
+
+The deployment pipeline is configured through Render's native GitHub integration.
+
+1. Changes are merged into the main branch.
+2. GitHub Actions runs automated tests and formatting checks.
+3. Render waits for all CI checks to pass.
+4. Render builds a new Docker image.
+5. The application starts and applies pending database migrations.
+6. The updated application becomes publicly available.
+
+Failed CI checks prevent automatic deployment.
+
+### Deployment verification
+
+- Check the GitHub Actions workflow results.
+- Open the Render Dashboard and review deployment events.
+- Verify that the deployed commit matches the latest successful main branch commit.
+- Open the live application and verify its functionality.
