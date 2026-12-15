@@ -204,11 +204,20 @@ export default function ArtworkListingForm() {
           return;
         }
 
-        setError(
-          response.status === 404
-            ? "Listing not found. It may have been deleted."
-            : "Failed to delete the listing. Please try again."
-        );
+        if (response.status === 404) {
+          setError("Listing not found. It may have been deleted.");
+          return;
+        }
+
+        if (response.status === 400) {
+          const problem = await response.json().catch(() => null);
+          if (typeof problem?.message === "string" && problem.message.trim()) {
+            setError(problem.message);
+            return;
+          }
+        }
+
+        setError("Failed to delete the listing. Please try again.");
         return;
       }
 

@@ -12,9 +12,8 @@ public interface IArtworkListingRepository
     Task<ArtworkImage?> GetImageAsync(int id);
     Task SetImageAsync(ArtworkImage image);
     Task RemoveImageAsync(int id);
-    Task<bool> HasOrdersAsync(int id);
+    Task<bool> RemoveAsync(int id, int? ownerId, CancellationToken token = default);
     Task<bool> UserExistsAsync(int userId);
     Task AddAsync(ArtworkListing listing);
-    void Remove(ArtworkListing listing);
     Task SaveChangesAsync();
 }

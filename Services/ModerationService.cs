@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ARTISTO.Services;
 
-public sealed class ModerationService(ArtistoDbContext db, IOfferRepository offers) : IModerationService
+public sealed class ModerationService(ArtistoDbContext db, IArtworkListingRepository listings) : IModerationService
 {
     public Task<List<ModerationUser>> GetUsersAsync(string? search, CancellationToken token)
     {
@@ -48,19 +48,8 @@ public sealed class ModerationService(ArtistoDbContext db, IOfferRepository offe
             .ToListAsync(token);
     }
 
-    public async Task<bool> RemoveListingAsync(int id, CancellationToken token)
+    public Task<bool> RemoveListingAsync(int id, CancellationToken token)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await db.LockListingAsync(id, token);
-        var removed = await db.VisibleListings.Where(x => x.Id == id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsRemoved, true), token);
-        if (removed == 0)
-        {
-            return false;
-        }
-
-        await offers.DeclineOpenOffersIfListingUnavailableAsync(id, exceptOfferId: 0);
-        await transaction.CommitAsync(token);
-        return true;
+        return listings.RemoveAsync(id, ownerId: null, token);
     }
 }
