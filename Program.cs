@@ -1,5 +1,6 @@
 using ARTISTO.Data;
 using ARTISTO.Models;
+using ARTISTO.Extensions;
 using ARTISTO.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -25,6 +26,22 @@ builder.Services
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var principal = context.Principal;
+            var db = context.HttpContext.RequestServices.GetRequiredService<ArtistoDbContext>();
+            var version = principal?.FindFirst("session_version")?.Value ?? "0";
+            if (principal is null || !principal.TryGetUserId(out var id)
+                || !int.TryParse(version, out var sessionVersion)
+                || !await db.Users.AnyAsync(user => user.Id == id && !user.IsBlocked
+                    && user.SessionVersion == sessionVersion && user.IsAdmin == principal.IsInRole("Admin"),
+                    context.HttpContext.RequestAborted))
+            {
+                context.RejectPrincipal();
+                context.Response.Cookies.Delete(options.Cookie.Name);
+            }
+        };
 
         options.Events.OnRedirectToLogin = context =>
         {
@@ -73,6 +90,7 @@ builder.Services.AddScoped<IConversationStarter, ConversationStarter>();
 builder.Services.AddScoped<IMessageSender, MessageSender>();
 builder.Services.AddScoped<IDisputeRepository, DisputeRepository>();
 builder.Services.AddScoped<IDisputeService, DisputeService>();
+builder.Services.AddScoped<IModerationService, ModerationService>();
 
 builder.Services.AddHealthChecks()
     .AddCheck(

@@ -41,7 +41,7 @@ function AdminNavItem() {
 
   return (
     <NavItem>
-      <NavLink tag={RouterNavLink} className="text-dark" to="/admin/disputes">
+      <NavLink tag={RouterNavLink} className="text-dark" to="/admin/users">
         Admin
       </NavLink>
     </NavItem>

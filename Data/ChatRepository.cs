@@ -19,7 +19,7 @@ public class ChatRepository : IChatRepository
 
     public Task<ArtworkListing?> GetArtworkListingByIdAsync(int listingId)
     {
-        return _context.ArtworkListings.FindAsync(listingId).AsTask();
+        return _context.VisibleListings.SingleOrDefaultAsync(x => x.Id == listingId);
     }
 
     public async Task<List<Conversation>> GetConversationsForUserAsync(int userId)

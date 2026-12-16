@@ -8,6 +8,7 @@ const target = env.ASPNETCORE_HTTPS_PORT
     : "https://localhost:7143";
 
 const context = [
+  "/api/admin",
   "/api/artworklistings",
   "/api/users",
   "/api/orders",

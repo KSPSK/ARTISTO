@@ -56,7 +56,7 @@ public class OrderRepository : IOrderRepository
 
     public async Task<ArtworkListing?> GetListingWithUserAsync(int listingId)
     {
-        return await _context.ArtworkListings
+        return await _context.VisibleListings
             .Include(a => a.User)
             .FirstOrDefaultAsync(a => a.Id == listingId);
     }
