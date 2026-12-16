@@ -119,7 +119,7 @@ public class ChatServicesUnitTests
         Assert.Equal("Hi", Assert.Single(repository.AddedMessages).Content);
     }
 
-        [Fact]
+    [Fact]
     public async Task SendMessage_ByUserOutsideTheConversation_ReturnsForbidden()
     {
         var repository = new FakeChatRepository { Conversation = NewConversation() };

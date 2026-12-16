@@ -75,7 +75,7 @@ public class OrderServicesUnitTests
         Assert.Equal(ServiceStatus.Conflict, result.Status);
     }
 
-        [Fact]
+    [Fact]
     public async Task ConfirmReceipt_BySeller_ReturnsForbidden()
     {
         var (service, _, _) = CreateLifecycle(NewOrder(OrderStatus.HandedOver));
@@ -174,7 +174,7 @@ public class OrderServicesUnitTests
         Assert.Equal(SellerId, Assert.Single(notifications.Sent).UserId);
     }
 
-        [Fact]
+    [Fact]
     public async Task GetMyOrders_WithUnknownRole_ReturnsBadRequest()
     {
         var repository = new FakeOrderRepository();

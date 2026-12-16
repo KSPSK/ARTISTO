@@ -137,7 +137,7 @@ public class DisputeServiceUnitTests
         Assert.Equal(ServiceStatus.Conflict, result.Status);
     }
 
-        [Fact]
+    [Fact]
     public async Task GetByOrderId_WhenUserDoesNotExist_ReturnsUnauthorized()
     {
         var repository = new FakeDisputeRepository { Order = NewOrder() };
@@ -249,7 +249,7 @@ public class DisputeServiceUnitTests
         Assert.Null(repository.ListedStatus);
     }
 
-        [Fact]
+    [Fact]
     public async Task ResolveDispute_ByUserWhoIsNotAdmin_ReturnsForbidden()
     {
         var repository = new FakeDisputeRepository { Order = NewOrder() };
@@ -348,7 +348,7 @@ public class DisputeServiceUnitTests
         Assert.Equal(ServiceStatus.Conflict, result.Status);
     }
 
-        private static CreateDisputeRequest Report(string reason) => new() { Reason = reason };
+    private static CreateDisputeRequest Report(string reason) => new() { Reason = reason };
 
     private static ResolveDisputeRequest Decision(string resolution) => new() { Resolution = resolution };
 
