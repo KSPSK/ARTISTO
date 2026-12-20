@@ -47,6 +47,22 @@ public class DisputesControllerUnitTests
     }
 
     [Fact]
+    public async Task CreateForOrder_WhenServiceReturnsConflict_Returns409WithoutCreatedAtAction()
+    {
+        var service = new FakeDisputeService
+        {
+            CreateResult = ServiceResult<DisputeResponse>.Conflict("A dispute has already been opened.")
+        };
+        var controller = CreateController(service);
+
+        var response = await controller.CreateForOrder(5, new CreateDisputeRequest { Reason = "Damaged" });
+
+        var conflict = Assert.IsType<ConflictObjectResult>(response.Result);
+        var error = Assert.IsType<ApiErrorResponse>(conflict.Value);
+        Assert.Equal("A dispute has already been opened.", error.Message);
+    }
+
+    [Fact]
     public async Task GetByOrderId_WithoutUserClaim_ReturnsUnauthorizedWithoutCallingService()
     {
         var service = new FakeDisputeService();

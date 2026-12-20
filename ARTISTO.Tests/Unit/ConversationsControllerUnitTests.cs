@@ -167,6 +167,39 @@ public class ConversationsControllerUnitTests
         Assert.Equal(AuthenticatedUserId, sender.LastSenderId);
     }
 
+    [Fact]
+    public async Task StartOrGetConversation_WhenServiceReturnsNotFound_Returns404WithoutCreatedAtAction()
+    {
+        var starter = new FakeConversationStarter
+        {
+            StartResult = ServiceResult<ConversationDetailsResponse>.NotFound("User 2 was not found.")
+        };
+        var controller = CreateController(starter: starter);
+
+        var response = await controller.StartOrGetConversation(new StartConversationRequest { ParticipantId = 2 });
+
+        var notFound = Assert.IsType<NotFoundObjectResult>(response.Result);
+        var error = Assert.IsType<ApiErrorResponse>(notFound.Value);
+        Assert.Equal("User 2 was not found.", error.Message);
+    }
+
+    [Fact]
+    public async Task SendMessage_WhenServiceReturnsForbidden_Returns403WithApiError()
+    {
+        var sender = new FakeMessageSender
+        {
+            SendResult = ServiceResult<ChatMessageResponse>.Forbidden("Only participants can send messages.")
+        };
+        var controller = CreateController(sender: sender);
+
+        var response = await controller.SendMessage(8, new SendMessageRequest { Content = "Hi" });
+
+        var forbidden = Assert.IsType<ObjectResult>(response.Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbidden.StatusCode);
+        var error = Assert.IsType<ApiErrorResponse>(forbidden.Value);
+        Assert.Equal("Only participants can send messages.", error.Message);
+    }
+
     private static ConversationsController CreateController(
         FakeConversationQueries? queries = null,
         FakeConversationStarter? starter = null,

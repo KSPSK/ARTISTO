@@ -110,6 +110,22 @@ public class OrdersControllerUnitTests
     }
 
     [Fact]
+    public async Task Create_WhenServiceReturnsConflict_Returns409WithoutCreatedAtAction()
+    {
+        var placement = new FakeOrderPlacementService
+        {
+            CreateResult = ServiceResult<OrderResponse>.Conflict("Artwork is already reserved.")
+        };
+        var controller = CreateController(placement: placement);
+
+        var response = await controller.Create(new CreateOrderRequest { ArtworkListingId = 9 });
+
+        var conflict = Assert.IsType<ConflictObjectResult>(response.Result);
+        var error = Assert.IsType<ApiErrorResponse>(conflict.Value);
+        Assert.Equal("Artwork is already reserved.", error.Message);
+    }
+
+    [Fact]
     public async Task ConfirmHandover_WithoutUserClaim_ReturnsUnauthorizedWithoutCallingService()
     {
         var lifecycle = new FakeOrderLifecycleService();

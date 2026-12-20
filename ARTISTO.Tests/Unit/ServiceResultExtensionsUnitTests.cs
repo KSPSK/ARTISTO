@@ -126,4 +126,25 @@ public class ServiceResultExtensionsUnitTests
         var status = Assert.IsType<StatusCodeResult>(actionResult);
         Assert.Equal(StatusCodes.Status500InternalServerError, status.StatusCode);
     }
+
+    [Fact]
+    public void ToActionResult_Error_WithCallback_DoesNotInvokeOnSuccess()
+    {
+        var controller = new DummyController();
+        var result = ServiceResult<int>.Conflict("Already reserved.");
+        var callbackCalled = false;
+
+        var actionResult = controller.ToActionResult(
+            result,
+            id =>
+            {
+                callbackCalled = true;
+                return controller.Created($"/api/items/{id}", id);
+            });
+
+        Assert.False(callbackCalled);
+        var conflict = Assert.IsType<ConflictObjectResult>(actionResult);
+        var error = Assert.IsType<ApiErrorResponse>(conflict.Value);
+        Assert.Equal("Already reserved.", error.Message);
+    }
 }
