@@ -260,3 +260,75 @@ describe("next step after an action", () => {
     expect(options.method).toBe("POST");
   });
 });
+
+describe("accessing an order", () => {
+  it("waits for session restoration before loading an order", () => {
+    useAuth.mockReturnValue({ user: null, isLoading: true });
+    global.fetch = jest.fn();
+    renderOrder();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Checking your session"
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("directs visitors to login without fetching private order data", () => {
+    signIn(null);
+    global.fetch = jest.fn();
+    renderOrder();
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/login"
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [403, /only view orders where you are the buyer or the seller/],
+    [404, /order does not exist/],
+  ])("explains a %i and links back to orders", async (status, message) => {
+    signIn(buyer);
+    global.fetch = jest.fn(() => jsonResponse({}, status));
+    renderOrder();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to my orders" })
+    ).toHaveAttribute("href", "/orders");
+  });
+
+  it("reloads the order after a temporary failure", async () => {
+    const user = userEvent.setup();
+    signIn(buyer);
+    mockOrderApi(pendingOrder);
+    global.fetch.mockImplementationOnce(() => jsonResponse({}, 500));
+    renderOrder();
+    await user.click(await screen.findByText("Try again"));
+    expect(await screen.findByText("Order #7")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("failed handover", () => {
+  it.each([
+    [403, {}, /not allowed/],
+    [409, { message: "Already cancelled" }, /Already cancelled/],
+    [500, null, /Something went wrong/],
+  ])(
+    "keeps the order pending after a %i and lets the seller retry",
+    async (status, body, message) => {
+      const user = userEvent.setup();
+      await openOrderAs(seller, pendingOrder);
+      global.fetch.mockImplementationOnce(() => jsonResponse(body, status));
+      await user.click(screen.getByText("Confirm handover"));
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(statusBadge()).toHaveTextContent("Pending");
+      global.fetch.mockImplementationOnce(() =>
+        jsonResponse(orderAt.HandedOver)
+      );
+      await user.click(screen.getByText("Confirm handover"));
+      expect(await screen.findByText(/Handover confirmed/)).toBeInTheDocument();
+      expect(statusBadge()).toHaveTextContent("Handed over");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    }
+  );
+});

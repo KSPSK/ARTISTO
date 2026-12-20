@@ -546,3 +546,109 @@ describe("the visitor is not logged in", () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("editing a saved listing", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([404, 500])(
+    "can retry after a %i when opening the editor",
+    async (status) => {
+      const user = userEvent.setup();
+      global.fetch
+        .mockImplementationOnce(() => jsonResponse({}, status))
+        .mockImplementationOnce(() => jsonResponse(savedListing));
+      renderForm("/listings/5/edit");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        status === 404 ? "Listing not found" : "Failed to load the listing"
+      );
+      await user.click(screen.getByText("Try again"));
+      expect(await screen.findByLabelText("Title")).toHaveValue(
+        savedListing.title
+      );
+    }
+  );
+
+  it.each([null, 2])(
+    "blocks edits when the listing owner is %s",
+    async (userId) => {
+      global.fetch.mockImplementationOnce(() =>
+        jsonResponse({ ...savedListing, userId })
+      );
+      renderForm("/listings/5/edit");
+      expect(
+        await screen.findByText("You can only edit your own listings.")
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
+    }
+  );
+
+  it("keeps the editor open when deletion is cancelled", async () => {
+    const user = userEvent.setup();
+    jest.spyOn(window, "confirm").mockReturnValue(false);
+    global.fetch.mockImplementationOnce(() => jsonResponse(savedListing));
+    renderForm("/listings/5/edit");
+    await user.click(await screen.findByText("Delete Listing"));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Title")).toHaveValue(savedListing.title);
+  });
+
+  it.each([
+    [401, /session has expired/i],
+    [403, /only delete your own listings/i],
+    [404, /may have been deleted/i],
+    [400, /Failed to delete the listing/],
+  ])("explains a %i when deleting a listing", async (status, message) => {
+    const user = userEvent.setup();
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+    global.fetch
+      .mockImplementationOnce(() => jsonResponse(savedListing))
+      .mockImplementationOnce(() => jsonResponse({}, status));
+    renderForm("/listings/5/edit");
+    await user.click(await screen.findByText("Delete Listing"));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    if (status === 401) expect(setUser).toHaveBeenCalledWith(null);
+  });
+
+  it("handles a change in ownership while editing", async () => {
+    const user = userEvent.setup();
+    global.fetch
+      .mockImplementationOnce(() => jsonResponse(savedListing))
+      .mockImplementationOnce(() => jsonResponse({}, 403));
+    renderForm("/listings/5/edit");
+    await user.click(await screen.findByText("Save changes"));
+    expect(
+      await screen.findByText(/only update your own listings/i)
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveValue(savedListing.title);
+  });
+
+  it.each([
+    [204, "Listing updated."],
+    [500, "The listing was saved, but the image was not removed."],
+  ])(
+    "saves the listing before removing its image (DELETE returns %i)",
+    async (status, message) => {
+      const user = userEvent.setup();
+      const listing = {
+        ...savedListing,
+        imageUrl: "/api/artworklistings/5/image",
+      };
+      global.fetch
+        .mockImplementationOnce(() => jsonResponse(listing))
+        .mockImplementationOnce(() => jsonResponse(listing))
+        .mockImplementationOnce(() => jsonResponse(null, status));
+      renderForm("/listings/5/edit");
+      await user.click(await screen.findByLabelText("Remove current image"));
+      await user.click(screen.getByText("Save changes"));
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(global.fetch).toHaveBeenNthCalledWith(
+        2,
+        "/api/artworklistings/5",
+        expect.objectContaining({ method: "PUT" })
+      );
+      expect(global.fetch).toHaveBeenNthCalledWith(3, listing.imageUrl, {
+        method: "DELETE",
+      });
+    }
+  );
+});
