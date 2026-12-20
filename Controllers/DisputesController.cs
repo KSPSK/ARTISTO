@@ -28,16 +28,9 @@ public class DisputesController : ControllerBase
 
         var result = await _disputeService.CreateDisputeAsync(orderId, request, reporterId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => CreatedAtAction(nameof(GetByOrderId), new { orderId }, result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(
+            result,
+            dispute => CreatedAtAction(nameof(GetByOrderId), new { orderId }, dispute));
     }
 
     [HttpGet("/api/orders/{orderId:int}/dispute")]
@@ -50,14 +43,7 @@ public class DisputesController : ControllerBase
 
         var result = await _disputeService.GetByOrderIdAsync(orderId, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpGet]
@@ -70,14 +56,7 @@ public class DisputesController : ControllerBase
 
         var result = await _disputeService.GetAllAsync(status, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost("{id:int}/resolve")]
@@ -90,15 +69,6 @@ public class DisputesController : ControllerBase
 
         var result = await _disputeService.ResolveDisputeAsync(id, request, adminUserId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 }
