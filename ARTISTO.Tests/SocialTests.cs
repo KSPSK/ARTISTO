@@ -64,25 +64,12 @@ public sealed class SocialApp : WebApplicationFactory<Program>
         await db.Database.EnsureCreatedAsync();
     }
 
-    public async Task<int> Register(HttpClient client)
-    {
-        var response = await client.PostAsJsonAsync("/api/users/register", new
-        {
-            username = Guid.NewGuid().ToString("N"),
-            password = "test-password",
-            displayName = "Test",
-            city = "Vilnius"
-        });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<UserResponse>())!.Id;
-    }
-
     public async Task<int> RegisterAdmin(HttpClient client)
     {
         var username = $"admin-{Guid.NewGuid():N}";
         const string password = "admin-password";
 
-        using var register = await client.PostAsJsonAsync("/api/users/register", new
+        var register = await client.PostAsJsonAsync("/api/users/register", new
         {
             username,
             password,
@@ -100,11 +87,24 @@ public sealed class SocialApp : WebApplicationFactory<Program>
             await db.SaveChangesAsync();
         }
 
-        using var login = await client.PostAsJsonAsync("/api/users/login", new { username, password });
+        var login = await client.PostAsJsonAsync("/api/users/login", new { username, password });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        Assert.True((await login.Content.ReadFromJsonAsync<UserResponse>())!.IsAdmin);
+        Assert.True((await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("isAdmin").GetBoolean());
 
         return adminId;
+    }
+
+    public async Task<int> Register(HttpClient client)
+    {
+        var response = await client.PostAsJsonAsync("/api/users/register", new
+        {
+            username = Guid.NewGuid().ToString("N"),
+            password = "test-password",
+            displayName = "Test",
+            city = "Vilnius"
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<UserResponse>())!.Id;
     }
 
     public async Task<int> Artwork(HttpClient client, bool localPickupAvailable = false)
