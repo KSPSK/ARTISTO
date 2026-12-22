@@ -7,15 +7,20 @@ rule_files:
 
 scrape_configs:
   - job_name: artisto
+    scheme: https
+    follow_redirects: false
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/metrics_token
     static_configs:
-      - targets: ["artisto:10000"]
+      - targets: ["artisto-gxta.onrender.com:443"]
 
   - job_name: artisto-liveness
     metrics_path: /probe
     params:
       module: [http_2xx]
     static_configs:
-      - targets: ["http://artisto:10000/health/live"]
+      - targets: ["https://artisto-gxta.onrender.com/health/live"]
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -29,7 +34,7 @@ scrape_configs:
     params:
       module: [http_2xx]
     static_configs:
-      - targets: ["http://artisto:10000/health"]
+      - targets: ["https://artisto-gxta.onrender.com/health"]
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

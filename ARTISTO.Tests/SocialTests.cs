@@ -23,15 +23,16 @@ public sealed class SocialApp : WebApplicationFactory<Program>
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"artisto-tests-{Guid.NewGuid():N}.db");
     public IInterceptor[] Interceptors { get; init; } = [];
     public bool UseDatabaseNotifications { get; init; }
-    public bool MonitoringEnabled { get; init; }
+    public string? MonitoringToken { get; init; }
     public RecordingNotificationService Notifications { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        if (MonitoringEnabled)
+        if (MonitoringToken is not null)
         {
             builder.UseSetting("Monitoring:Enabled", "true");
+            builder.UseSetting("Monitoring:Token", MonitoringToken);
         }
         builder.ConfigureServices(services =>
         {
@@ -74,6 +75,36 @@ public sealed class SocialApp : WebApplicationFactory<Program>
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<UserResponse>())!.Id;
+    }
+
+    public async Task<int> RegisterAdmin(HttpClient client)
+    {
+        var username = $"admin-{Guid.NewGuid():N}";
+        const string password = "admin-password";
+
+        using var register = await client.PostAsJsonAsync("/api/users/register", new
+        {
+            username,
+            password,
+            displayName = "Moderator",
+            city = "Vilnius"
+        });
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+        var adminId = (await register.Content.ReadFromJsonAsync<UserResponse>())!.Id;
+
+        using (var scope = Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ArtistoDbContext>();
+            var user = await db.Users.SingleAsync(u => u.Id == adminId);
+            user.IsAdmin = true;
+            await db.SaveChangesAsync();
+        }
+
+        using var login = await client.PostAsJsonAsync("/api/users/login", new { username, password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.True((await login.Content.ReadFromJsonAsync<UserResponse>())!.IsAdmin);
+
+        return adminId;
     }
 
     public async Task<int> Artwork(HttpClient client, bool localPickupAvailable = false)

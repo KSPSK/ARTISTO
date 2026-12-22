@@ -1,3 +1,6 @@
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
 using ARTISTO.Data;
 using ARTISTO.Models;
 using ARTISTO.Services;
@@ -38,7 +41,7 @@ builder.Services
             return Task.CompletedTask;
         };
     });
-builder.Services.AddAuthorization();
+var authorization = builder.Services.AddAuthorizationBuilder();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -76,9 +79,16 @@ builder.Services.AddHealthChecks()
         "postgresql",
         tags: new[] { "ready" });
 
-var monitoringEnabled = builder.Configuration.GetValue<bool>("Monitoring:Enabled");
+var metricsToken = builder.Configuration["Monitoring:Token"];
+var monitoringEnabled = builder.Configuration.GetValue<bool>("Monitoring:Enabled")
+    && !string.IsNullOrWhiteSpace(metricsToken);
 if (monitoringEnabled)
 {
+    var expectedToken = Encoding.UTF8.GetBytes(metricsToken!);
+    authorization.AddPolicy("MetricsScrape", policy =>
+        policy.RequireAssertion(context =>
+            context.Resource is HttpContext http && HasMetricsToken(http.Request, expectedToken)));
+
     builder.Services.AddOpenTelemetry()
         .WithMetrics(metrics => metrics
             .AddMeter("Microsoft.AspNetCore.Hosting")
@@ -140,7 +150,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 
 if (monitoringEnabled)
 {
-    app.MapPrometheusScrapingEndpoint().DisableHttpMetrics();
+    app.MapPrometheusScrapingEndpoint().RequireAuthorization("MetricsScrape").DisableHttpMetrics();
     // Initialize the counters after the meter provider is configured, so zero is exported immediately.
     _ = app.Services.GetRequiredService<ArtistoMetrics>();
 }
@@ -157,5 +167,15 @@ app.MapControllerRoute(
 app.MapFallbackToFile("index.html");
 
 app.Run();
+
+static bool HasMetricsToken(HttpRequest request, byte[] expectedToken)
+{
+    var headers = request.Headers.Authorization;
+    return headers.Count == 1
+        && AuthenticationHeaderValue.TryParse(headers[0], out var header)
+        && header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase)
+        && header.Parameter is not null
+        && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(header.Parameter), expectedToken);
+}
 
 public partial class Program { }

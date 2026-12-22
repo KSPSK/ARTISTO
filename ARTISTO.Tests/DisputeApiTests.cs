@@ -1,10 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using ARTISTO.Data;
-using ARTISTO.Models;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace ARTISTO.Tests;
@@ -23,36 +19,6 @@ public class DisputeApiTests
         return (await Json(response)).GetProperty("id").GetInt32();
     }
 
-    private static async Task<int> RegisterAdmin(SocialApp app, HttpClient client)
-    {
-        var username = $"admin-{Guid.NewGuid():N}";
-        const string password = "admin-password";
-
-        var register = await client.PostAsJsonAsync("/api/users/register", new
-        {
-            username,
-            password,
-            displayName = "Moderator",
-            city = "Vilnius"
-        });
-        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
-        var adminId = (await register.Content.ReadFromJsonAsync<UserResponse>())!.Id;
-
-        using (var scope = app.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ArtistoDbContext>();
-            var user = await db.Users.SingleAsync(u => u.Id == adminId);
-            user.IsAdmin = true;
-            await db.SaveChangesAsync();
-        }
-
-        var login = await client.PostAsJsonAsync("/api/users/login", new { username, password });
-        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        Assert.True((await Json(login)).GetProperty("isAdmin").GetBoolean());
-
-        return adminId;
-    }
-
     [Fact]
     public async Task Only_buyer_or_seller_can_report_a_problem_and_not_for_cancelled_orders()
     {
@@ -67,7 +33,7 @@ public class DisputeApiTests
         await app.Register(seller);
         await app.Register(buyer);
         await app.Register(outsider);
-        await RegisterAdmin(app, admin);
+        await app.RegisterAdmin(admin);
 
         var listingId = await app.Artwork(seller, localPickupAvailable: true);
         var orderId = await PlaceOrder(buyer, listingId);
@@ -126,7 +92,7 @@ public class DisputeApiTests
         await app.Register(seller);
         await app.Register(buyer);
         await app.Register(outsider);
-        var adminId = await RegisterAdmin(app, admin);
+        var adminId = await app.RegisterAdmin(admin);
 
         var listingId = await app.Artwork(seller, localPickupAvailable: true);
         var orderId = await PlaceOrder(buyer, listingId);
@@ -171,7 +137,7 @@ public class DisputeApiTests
         using var sellerAdmin = app.Client();
         using var buyer = app.Client();
 
-        await RegisterAdmin(app, sellerAdmin);
+        await app.RegisterAdmin(sellerAdmin);
         await app.Register(buyer);
 
         var listingId = await app.Artwork(sellerAdmin, localPickupAvailable: true);

@@ -10,9 +10,10 @@ Accept: application/json
 GET {{HostAddress}}/health/live
 Accept: application/json
 
-### Scrape application metrics (requires Monitoring__Enabled=true; otherwise 404)
+### Scrape metrics (requires Monitoring__Enabled=true and Monitoring__Token on the server)
 
 GET {{HostAddress}}/metrics
+Authorization: Bearer {{$processEnv Monitoring__Token}}
 Accept: text/plain
 
 ### Get all artwork listings

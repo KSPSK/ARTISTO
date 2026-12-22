@@ -1,31 +1,6 @@
 name: artisto-monitoring
 
 services:
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: artisto_monitoring
-      POSTGRES_USER: artisto
-      POSTGRES_PASSWORD: local-demo-only
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U artisto -d artisto_monitoring"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-
-  artisto:
-    build: .
-    ports:
-      - "127.0.0.1:10000:10000"
-    environment:
-      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=artisto_monitoring;Username=artisto;Password=local-demo-only"
-      Monitoring__Enabled: "true"
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   blackbox:
     image: prom/blackbox-exporter:v0.27.0
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
@@ -34,6 +9,8 @@ services:
 
   prometheus:
     image: prom/prometheus:v3.5.0
+    secrets:
+      - metrics_token
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
@@ -53,7 +30,10 @@ services:
     depends_on:
       - prometheus
 
+secrets:
+  metrics_token:
+    file: ./monitoring/metrics.token
+
 volumes:
-  postgres-data:
   prometheus-data:
   grafana-data:

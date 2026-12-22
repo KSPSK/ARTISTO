@@ -7,9 +7,9 @@ tests:
   - name: Fires after one minute of downtime and resolves after recovery
     interval: 15s
     input_series:
-      - series: 'probe_success{job="artisto-liveness",instance="http://artisto:10000/health/live"}'
+      - series: 'probe_success{job="artisto-liveness",instance="https://artisto-gxta.onrender.com/health/live"}'
         values: '1 0 0 0 0 0 1 1'
-      - series: 'up{job="artisto-liveness",instance="http://artisto:10000/health/live"}'
+      - series: 'up{job="artisto-liveness",instance="https://artisto-gxta.onrender.com/health/live"}'
         values: '1+0x7'
     alert_rule_test:
       - eval_time: 0s
@@ -33,9 +33,9 @@ tests:
   - name: Loss of the probe exporter is not reported as healthy
     interval: 15s
     input_series:
-      - series: 'probe_success{job="artisto-liveness",instance="http://artisto:10000/health/live"}'
+      - series: 'probe_success{job="artisto-liveness",instance="https://artisto-gxta.onrender.com/health/live"}'
         values: '1 1 1 1 1 1'
-      - series: 'up{job="artisto-liveness",instance="http://artisto:10000/health/live"}'
+      - series: 'up{job="artisto-liveness",instance="https://artisto-gxta.onrender.com/health/live"}'
         values: '1 0 0 0 0 0'
     alert_rule_test:
       - eval_time: 1m15s
@@ -50,11 +50,11 @@ tests:
   - name: Database failure does not trigger the application liveness alert
     interval: 15s
     input_series:
-      - series: 'probe_success{job="artisto-liveness",instance="http://artisto:10000/health/live"}'
+      - series: 'probe_success{job="artisto-liveness",instance="https://artisto-gxta.onrender.com/health/live"}'
         values: '1+0x6'
-      - series: 'up{job="artisto-liveness",instance="http://artisto:10000/health/live"}'
+      - series: 'up{job="artisto-liveness",instance="https://artisto-gxta.onrender.com/health/live"}'
         values: '1+0x6'
-      - series: 'probe_success{job="artisto-readiness",instance="http://artisto:10000/health"}'
+      - series: 'probe_success{job="artisto-readiness",instance="https://artisto-gxta.onrender.com/health"}'
         values: '0+0x6'
     alert_rule_test:
       - eval_time: 1m30s
