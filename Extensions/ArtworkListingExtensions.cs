@@ -19,7 +19,7 @@ public static class ArtworkListingExtensions
         {
             query = query.Where(item => item.Price <= maxPrice.Value);
         }
-        
+
         if (category.HasValue || maxPrice.HasValue)
         {
             query = query.OrderBy(item => item.Price);

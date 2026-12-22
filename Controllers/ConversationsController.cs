@@ -26,12 +26,7 @@ public class ConversationsController(
 
         var result = await queries.GetUserConversationsAsync(userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost]
@@ -48,14 +43,9 @@ public class ConversationsController(
 
         var result = await starter.StartOrGetConversationAsync(request, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(
+            result,
+            conversation => CreatedAtAction(nameof(GetById), new { id = conversation.Id }, conversation));
     }
 
     [HttpGet("{id:int}")]
@@ -72,14 +62,7 @@ public class ConversationsController(
 
         var result = await queries.GetConversationByIdAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpGet("{id:int}/messages")]
@@ -96,14 +79,7 @@ public class ConversationsController(
 
         var result = await queries.GetMessagesAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost("{id:int}/messages")]
@@ -121,14 +97,8 @@ public class ConversationsController(
 
         var result = await sender.SendMessageAsync(id, request, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => StatusCode(StatusCodes.Status201Created, result.Value),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(
+            result,
+            message => StatusCode(StatusCodes.Status201Created, message));
     }
 }

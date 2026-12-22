@@ -27,12 +27,7 @@ public class OrdersController(
 
         var result = await queries.GetMyOrdersAsync(userId, role);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpGet("{id:int}")]
@@ -49,13 +44,7 @@ public class OrdersController(
 
         var result = await queries.GetByIdAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost]
@@ -73,18 +62,9 @@ public class OrdersController(
 
         var result = await placement.CreateOrderAsync(request, buyerId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => CreatedAtAction(
-                nameof(GetById),
-                new { id = result.Value!.Id },
-                result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(
+            result,
+            order => CreatedAtAction(nameof(GetById), new { id = order.Id }, order));
     }
 
     [HttpPost("{id:int}/handover")]
@@ -103,15 +83,7 @@ public class OrdersController(
 
         var result = await lifecycle.ConfirmHandoverAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost("{id:int}/complete")]
@@ -130,15 +102,7 @@ public class OrdersController(
 
         var result = await lifecycle.ConfirmReceiptAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost("{id:int}/cancel")]
@@ -157,14 +121,6 @@ public class OrdersController(
 
         var result = await lifecycle.CancelOrderAsync(id, request, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 }
