@@ -1,6 +1,9 @@
 # ARTISTO
 
 ### PSE VU Project
+## Application video
+
+📹 [Check it out here!](https://youtu.be/OWMBjn6lk7w)
 
 ## Live Application
 
