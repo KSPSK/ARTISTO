@@ -32,9 +32,7 @@ Everything from Alpha, plus:
 
 Everything from Beta, plus:
 
-- [ ] Creator ranks: **New → Rising → Trusted**
-- [ ] Improved ordering and order history
-- [ ] Reporting and dispute system
-- [ ] Admin moderation tools
-- [ ] Improved responsive UI/UX
-- [ ] Verified transactions, if time permits
+- [x] Creator ranks: **New → Rising → Trusted**
+- [x] Improved ordering and order history
+- [x] Reporting and dispute system
+- [x] Admin moderation tools
