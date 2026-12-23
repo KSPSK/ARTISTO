@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ARTISTO.Data;
@@ -24,6 +25,8 @@ public sealed class MonitoringCollection;
 [Collection("Monitoring")]
 public sealed class MonitoringTests
 {
+    private const string TestToken = "test-scrape-token";
+
     [Fact]
     public async Task Metrics_are_disabled_by_default()
     {
@@ -32,6 +35,45 @@ public sealed class MonitoringTests
         using var response = await client.GetAsync("/metrics");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Metrics_stay_disabled_when_enabled_without_a_token()
+    {
+        await using var app = new MonitoringApp(enabled: true, token: "");
+        using var client = app.Client();
+        using var response = await Scrape(client);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Bearer wrong-token")]
+    [InlineData("Basic " + TestToken)]
+    public async Task Metrics_reject_missing_or_invalid_authorization(string? authorization)
+    {
+        await using var app = new MonitoringApp(enabled: true);
+        using var client = app.Client();
+        if (authorization is not null)
+        {
+            client.DefaultRequestHeaders.Authorization = AuthenticationHeaderValue.Parse(authorization);
+        }
+
+        using var response = await client.GetAsync("/metrics");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_cookie_does_not_grant_metrics_access()
+    {
+        using var app = new SocialApp { MonitoringToken = TestToken };
+        await app.Seed();
+        using var admin = app.Client();
+        await app.RegisterAdmin(admin);
+
+        using var response = await admin.GetAsync("/metrics");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
@@ -49,7 +91,7 @@ public sealed class MonitoringTests
         using var readiness = await client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.OK, readiness.StatusCode);
 
-        using var response = await client.GetAsync("/metrics");
+        using var response = await Scrape(client);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/plain", response.Content.Headers.ContentType?.MediaType);
         var metrics = await response.Content.ReadAsStringAsync();
@@ -60,10 +102,11 @@ public sealed class MonitoringTests
         Assert.Contains("http_response_status_code=\"401\"", metrics);
         Assert.Contains("http_response_status_code=\"500\"", metrics);
         Assert.DoesNotContain("do-not-export", metrics);
+        Assert.DoesNotContain(TestToken, metrics);
         Assert.DoesNotContain("/health/live", metrics);
         Assert.DoesNotContain("http_route=\"/health\"", metrics);
 
-        using var secondResponse = await client.GetAsync("/metrics");
+        using var secondResponse = await Scrape(client);
         var secondMetrics = await secondResponse.Content.ReadAsStringAsync();
         Assert.DoesNotContain("http_route=\"/metrics\"", secondMetrics);
         var counts = RequestCounts(metrics);
@@ -78,7 +121,7 @@ public sealed class MonitoringTests
     [InlineData(true)]
     public async Task Order_counters_track_successful_direct_or_offer_orders_and_completion_only(bool useOffer)
     {
-        using var app = new SocialApp { MonitoringEnabled = true };
+        using var app = new SocialApp { MonitoringToken = TestToken };
         await app.Seed();
         using var seller = app.Client();
         using var buyer = app.Client();
@@ -132,7 +175,7 @@ public sealed class MonitoringTests
     public async Task Rolled_back_orders_do_not_increment_placement_counter(bool useOffer)
     {
         var interceptor = new FailCommitInterceptor();
-        using var app = new SocialApp { MonitoringEnabled = true, Interceptors = [interceptor] };
+        using var app = new SocialApp { MonitoringToken = TestToken, Interceptors = [interceptor] };
         await app.Seed();
         using var seller = app.Client();
         using var buyer = app.Client();
@@ -163,9 +206,18 @@ public sealed class MonitoringTests
         return (await offer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
     }
 
+    private static async Task<HttpResponseMessage> Scrape(HttpClient client)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/metrics");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", TestToken);
+        return await client.SendAsync(request);
+    }
+
     private static async Task AssertOrderCounters(HttpClient client, long placed, long completed)
     {
-        var metrics = await client.GetStringAsync("/metrics");
+        using var response = await Scrape(client);
+        response.EnsureSuccessStatusCode();
+        var metrics = await response.Content.ReadAsStringAsync();
         AssertCounter(metrics, "artisto_orders_placed_total", placed);
         AssertCounter(metrics, "artisto_orders_completed_total", completed);
     }
@@ -209,7 +261,7 @@ public sealed class MonitoringTests
         .Order(StringComparer.Ordinal)
         .ToArray();
 
-    private sealed class MonitoringApp(bool enabled = false) : WebApplicationFactory<Program>
+    private sealed class MonitoringApp(bool enabled = false, string token = TestToken) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -218,6 +270,8 @@ public sealed class MonitoringTests
             {
                 builder.UseSetting("Monitoring:Enabled", "true");
             }
+
+            builder.UseSetting("Monitoring:Token", token);
 
             builder.ConfigureServices(services =>
             {

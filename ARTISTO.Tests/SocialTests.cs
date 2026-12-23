@@ -23,15 +23,16 @@ public sealed class SocialApp : WebApplicationFactory<Program>
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"artisto-tests-{Guid.NewGuid():N}.db");
     public IInterceptor[] Interceptors { get; init; } = [];
     public bool UseDatabaseNotifications { get; init; }
-    public bool MonitoringEnabled { get; init; }
+    public string? MonitoringToken { get; init; }
     public RecordingNotificationService Notifications { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        if (MonitoringEnabled)
+        if (MonitoringToken is not null)
         {
             builder.UseSetting("Monitoring:Enabled", "true");
+            builder.UseSetting("Monitoring:Token", MonitoringToken);
         }
         builder.ConfigureServices(services =>
         {

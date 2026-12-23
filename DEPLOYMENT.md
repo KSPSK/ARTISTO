@@ -34,6 +34,12 @@ to Render's `PORT` environment variable, defaulting to port 10000. It applies
 database migrations at startup, so the first deployment creates the schema in
 the selected Neon database. Existing local database data is not copied.
 
+## Optional hosted monitoring
+
+After deploying the token-protected endpoint, set `Monitoring__Token` (secret) and
+`Monitoring__Enabled=true` together in Render. Follow the [monitoring setup](monitoring/README.md)
+to generate the token and start the local dashboard. Neither setting is needed for health checks.
+
 ## Optional local Docker check
 
 With Docker installed and running, execute from the repository root:

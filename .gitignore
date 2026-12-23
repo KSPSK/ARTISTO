@@ -237,3 +237,6 @@ _Pvt_Extensions
 
 # Local EF tooling
 .tools/
+
+# Local Prometheus bearer token
+/monitoring/metrics.token
