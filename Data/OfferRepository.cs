@@ -12,7 +12,7 @@ public class OfferRepository(ArtistoDbContext db) : IOfferRepository
 
     public Task<ArtworkListing?> GetListingAsync(int listingId, CancellationToken cancellationToken)
     {
-        return db.ArtworkListings.AsNoTracking().SingleOrDefaultAsync(listing => listing.Id == listingId, cancellationToken);
+        return db.VisibleListings.AsNoTracking().SingleOrDefaultAsync(listing => listing.Id == listingId, cancellationToken);
     }
 
     public async Task<int?> TryInsertAsync(Offer offer, CancellationToken cancellationToken)
@@ -27,6 +27,7 @@ public class OfferRepository(ArtistoDbContext db) : IOfferRepository
             JOIN "Users" AS buyer ON buyer."Id" = {offer.BuyerId}
             WHERE listing."Id" = {offer.ArtworkListingId}
                 AND listing."Status" = {(int)ArtworkListingStatus.Available}
+                AND NOT listing."IsRemoved"
                 AND listing."LocalPickupAvailable" = TRUE
                 AND listing."UserId" <> buyer."Id"
             ON CONFLICT ("BuyerId", "ArtworkListingId") WHERE "Status" = 0 DO NOTHING
@@ -92,7 +93,7 @@ public class OfferRepository(ArtistoDbContext db) : IOfferRepository
             .ToListAsync();
     }
 
-    // Declines the remaining open offers only while the listing is still reserved or sold.
+    // Declines the remaining open offers only while the listing is reserved, sold or removed.
     // The listing check is part of the same UPDATE, so a cancellation that frees the artwork
     // in the meantime cannot get valid new offers declined. Returns the buyers whose offers were declined.
     public async Task<List<int>> DeclineOpenOffersIfListingUnavailableAsync(int listingId, int exceptOfferId)
@@ -106,7 +107,7 @@ public class OfferRepository(ArtistoDbContext db) : IOfferRepository
                 AND EXISTS (
                     SELECT 1 FROM "ArtworkListings" AS listing
                     WHERE listing."Id" = {listingId}
-                        AND listing."Status" <> {(int)ArtworkListingStatus.Available})
+                        AND (listing."IsRemoved" OR listing."Status" <> {(int)ArtworkListingStatus.Available}))
             RETURNING "BuyerId"
             """).ToListAsync();
     }
@@ -122,7 +123,7 @@ public class OfferRepository(ArtistoDbContext db) : IOfferRepository
                 AND EXISTS (
                     SELECT 1 FROM "ArtworkListings" AS listing
                     WHERE listing."Id" = "Offers"."ArtworkListingId"
-                        AND listing."Status" <> {(int)ArtworkListingStatus.Available})
+                        AND (listing."IsRemoved" OR listing."Status" <> {(int)ArtworkListingStatus.Available}))
             """);
 
         return declined > 0;

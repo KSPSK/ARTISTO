@@ -153,7 +153,8 @@ public class UsersController : ControllerBase
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.Username)
+            new(ClaimTypes.Name, user.Username),
+            new("session_version", user.SessionVersion.ToString())
         };
 
         if (user.IsAdmin)

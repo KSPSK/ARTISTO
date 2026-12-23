@@ -39,17 +39,23 @@ public sealed class PostgreSqlMigrationTests
         {
             await using var db = new ArtistoDbContext(options);
             await db.GetService<IMigrator>().MigrateAsync("20261123105647_AddNotifications");
-            var legacy = new ArtworkListing { Title = "Legacy", CreatorName = "Artist", Price = 10, ImageUrl = "/uploads/artworks/old.png" };
-            var external = new ArtworkListing { Title = "External", CreatorName = "Artist", Price = 10, ImageUrl = "https://example.com/image.png" };
-            db.ArtworkListings.AddRange(legacy, external);
-            await db.SaveChangesAsync();
+            // Seed the historical schema without referencing newer listing columns.
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "ArtworkListings"
+                    ("Title", "CreatorName", "Price", "ImageUrl", "Description", "Status", "Category", "LocalPickupAvailable")
+                VALUES
+                    ('Legacy', 'Artist', 10, '/uploads/artworks/old.png', '', 0, 0, FALSE),
+                    ('External', 'Artist', 10, 'https://example.com/image.png', '', 0, 0, FALSE)
+                """);
 
             await db.Database.MigrateAsync();
-            db.ChangeTracker.Clear();
-            Assert.Null((await db.ArtworkListings.FindAsync(legacy.Id))!.ImageUrl);
-            Assert.Equal(external.ImageUrl, (await db.ArtworkListings.FindAsync(external.Id))!.ImageUrl);
+            var legacy = await db.ArtworkListings.SingleAsync(x => x.Title == "Legacy");
+            var external = await db.ArtworkListings.SingleAsync(x => x.Title == "External");
+            Assert.Null(legacy.ImageUrl);
+            Assert.Equal("https://example.com/image.png", external.ImageUrl);
+            Assert.False(legacy.IsRemoved);
 
-            var images = new ArtworkListingRepository(db);
+            var images = new ArtworkListingRepository(db, new OfferRepository(db));
             var image = new ArtworkImage { ArtworkListingId = legacy.Id, Content = [1, 2, 3], ContentType = "image/png" };
             await images.SetImageAsync(image);
             await db.SaveChangesAsync();
@@ -61,7 +67,7 @@ public sealed class PostgreSqlMigrationTests
 
             db.ChangeTracker.Clear();
             await db.ArtworkListings.Where(listing => listing.Id == legacy.Id).ExecuteDeleteAsync();
-            Assert.Null(await images.GetImageAsync(legacy.Id));
+            Assert.False(await db.ArtworkImages.AnyAsync(x => x.ArtworkListingId == legacy.Id));
         });
 
     internal static async Task WithTestDatabaseAsync(Func<DbContextOptions<ArtistoDbContext>, Task> test)
@@ -108,9 +114,7 @@ public sealed class PostgreSqlMigrationTests
         await offerDb.Database.ExecuteSqlRawAsync("SET lock_timeout = '1s'");
         var offers = new OfferRepository(offerDb);
         var notifications = new DatabaseNotificationService(offerDb);
-        using var metrics = new ArtistoMetrics();
-        var orders = new OrderService(new OrderRepository(offerDb), offers, notifications, offerDb, metrics);
-        var service = new OfferService(offers, orders, notifications, offerDb, metrics);
+        var service = new OfferCreationService(offers, notifications, offerDb);
         var request = new CreateOfferRequest { ArtworkListingId = listingId, Amount = 6m };
 
         var error = await Assert.ThrowsAsync<PostgresException>(

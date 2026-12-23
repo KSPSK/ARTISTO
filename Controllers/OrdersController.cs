@@ -9,15 +9,11 @@ namespace ARTISTO.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class OrdersController : ControllerBase
+public class OrdersController(
+    IOrderQueries queries,
+    IOrderPlacementService placement,
+    IOrderLifecycleService lifecycle) : ControllerBase
 {
-    private readonly IOrderService _orderService;
-
-    public OrdersController(IOrderService orderService)
-    {
-        _orderService = orderService;
-    }
-
     [HttpGet]
     [ProducesResponseType<IEnumerable<OrderResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
@@ -29,14 +25,9 @@ public class OrdersController : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        var result = await _orderService.GetMyOrdersAsync(userId, role);
+        var result = await queries.GetMyOrdersAsync(userId, role);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpGet("{id:int}")]
@@ -51,15 +42,9 @@ public class OrdersController : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        var result = await _orderService.GetByIdAsync(id, userId);
+        var result = await queries.GetByIdAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost]
@@ -75,20 +60,11 @@ public class OrdersController : ControllerBase
             return Unauthorized(new ApiErrorResponse("A valid user account is required to place an order."));
         }
 
-        var result = await _orderService.CreateOrderAsync(request, buyerId);
+        var result = await placement.CreateOrderAsync(request, buyerId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => CreatedAtAction(
-                nameof(GetById),
-                new { id = result.Value!.Id },
-                result.Value),
-            ServiceStatus.Unauthorized => Unauthorized(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(
+            result,
+            order => CreatedAtAction(nameof(GetById), new { id = order.Id }, order));
     }
 
     [HttpPost("{id:int}/handover")]
@@ -105,17 +81,9 @@ public class OrdersController : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        var result = await _orderService.ConfirmHandoverAsync(id, userId);
+        var result = await lifecycle.ConfirmHandoverAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost("{id:int}/complete")]
@@ -132,17 +100,9 @@ public class OrdersController : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        var result = await _orderService.ConfirmReceiptAsync(id, userId);
+        var result = await lifecycle.ConfirmReceiptAsync(id, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 
     [HttpPost("{id:int}/cancel")]
@@ -159,16 +119,8 @@ public class OrdersController : ControllerBase
             return Unauthorized(new ApiErrorResponse("The authentication session is invalid."));
         }
 
-        var result = await _orderService.CancelOrderAsync(id, request, userId);
+        var result = await lifecycle.CancelOrderAsync(id, request, userId);
 
-        return result.Status switch
-        {
-            ServiceStatus.Success => Ok(result.Value),
-            ServiceStatus.NotFound => NotFound(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Forbidden => Forbid(),
-            ServiceStatus.BadRequest => BadRequest(new ApiErrorResponse(result.ErrorMessage!)),
-            ServiceStatus.Conflict => Conflict(new ApiErrorResponse(result.ErrorMessage!)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError)
-        };
+        return this.ToActionResult(result);
     }
 }

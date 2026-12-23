@@ -46,6 +46,6 @@ public class Offer
     [JsonIgnore]
     public Order? Order { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
-    
+
     public DateTime? RespondedAtUtc { get; set; }
 }

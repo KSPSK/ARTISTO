@@ -11,6 +11,9 @@ public class ArtistoDbContext : DbContext
     }
 
     public DbSet<ArtworkListing> ArtworkListings => Set<ArtworkListing>();
+    // Keep order history intact even when a listing is removed from the marketplace.
+    public IQueryable<ArtworkListing> VisibleListings => ArtworkListings.Where(listing => !listing.IsRemoved);
+
     public DbSet<ArtworkImage> ArtworkImages => Set<ArtworkImage>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Order> Orders => Set<Order>();

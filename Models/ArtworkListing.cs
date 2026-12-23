@@ -44,6 +44,9 @@ public class ArtworkListing : IComparable<ArtworkListing>
     [ConcurrencyCheck]
     public ArtworkListingStatus Status { get; set; } = ArtworkListingStatus.Available;
 
+    [JsonIgnore]
+    public bool IsRemoved { get; set; }
+
     public bool LocalPickupAvailable { get; set; }
 
     public string? ImageUrl { get; set; }
@@ -54,7 +57,7 @@ public class ArtworkListing : IComparable<ArtworkListing>
     public User? User { get; set; }
 
     [NotMapped]
-    public bool IsAvailable => Status == ArtworkListingStatus.Available;
+    public bool IsAvailable => !IsRemoved && Status == ArtworkListingStatus.Available;
 
     [NotMapped]
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);

@@ -47,11 +47,13 @@
 }
 
 .admin-dispute-status-open {
-  background-color: #fff8e1;
+  background-color: #ffffff;
+  color: #000000;
 }
 
 .admin-dispute-status-resolved {
-  background-color: #e8f5e9;
+  background-color: #000000;
+  color: #ffffff;
 }
 
 .admin-dispute-meta {
